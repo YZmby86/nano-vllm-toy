@@ -23,7 +23,7 @@ class Qwen3Attention(nn.Module):
         rms_norm_eps: float = 1e-06,
         qkv_bias: bool = False,
         rope_theta: float = 10000,
-        rope_scaling: tuple | None = None,
+        rope_scaling: dict | None = None,
     ) -> None:
         super().__init__()
         tp_size = dist.get_world_size()
@@ -51,6 +51,8 @@ class Qwen3Attention(nn.Module):
             hidden_size,
             bias=False,
         )
+        if isinstance(rope_scaling, dict):
+            rope_theta = rope_scaling.get("rope_theta", rope_theta)
         self.rotary_emb = get_rope(
             self.head_dim,
             rotary_dim=self.head_dim,
@@ -131,8 +133,7 @@ class Qwen3DecoderLayer(nn.Module):
             qkv_bias=getattr(config, 'attention_bias', True),
             head_dim=getattr(config, 'head_dim', None),
             rope_theta=getattr(config, "rope_theta", 1000000),
-            # rope_scaling=getattr(config, "rope_scaling", None),
-            rope_scaling=None,
+            rope_scaling=getattr(config, "rope_scaling", None),
         )
         self.mlp = Qwen3MLP(
             hidden_size=config.hidden_size,

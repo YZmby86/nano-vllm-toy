@@ -18,6 +18,7 @@ class LLMEngine:
         config_fields = {field.name for field in fields(Config)}
         config_kwargs = {k: v for k, v in kwargs.items() if k in config_fields}
         config = Config(model, **config_kwargs)
+        Sequence.block_size = config.kvcache_block_size
         self.ps = []
         self.events = []
         ctx = mp.get_context("spawn")
@@ -47,10 +48,10 @@ class LLMEngine:
 
     def step(self):
         seqs, is_prefill = self.scheduler.schedule()
+        num_tokens = sum(seq.num_scheduled_tokens for seq in seqs) if is_prefill else -len(seqs)
         token_ids = self.model_runner.call("run", seqs, is_prefill)
-        self.scheduler.postprocess(seqs, token_ids)
+        self.scheduler.postprocess(seqs, token_ids, is_prefill)
         outputs = [(seq.seq_id, seq.completion_token_ids) for seq in seqs if seq.is_finished]
-        num_tokens = sum(len(seq) for seq in seqs) if is_prefill else -len(seqs)
         return outputs, num_tokens
 
     def is_finished(self):
@@ -63,25 +64,12 @@ class LLMEngine:
         use_tqdm: bool = True,
         batch_size: int = 16,
     ) -> list[str]:
-        """
-        生成文本，支持连续批处理（Continuous Batching）
-
-        Args:
-            prompts: 提示列表
-            sampling_params: 采样参数
-            use_tqdm: 是否使用tqdm进度条
-            batch_size: 每个批次添加的请求数量（用于连续批处理）
-
-        Returns:
-            生成的文本列表
-        """
         if use_tqdm:
             pbar = tqdm(total=len(prompts), desc="Generating", dynamic_ncols=True, position=0, leave=True)
 
         if not isinstance(sampling_params, list):
             sampling_params = [sampling_params] * len(prompts)
 
-        # 准备所有请求
         all_requests = list(zip(prompts, sampling_params))
         outputs = {}
         prefill_throughput = decode_throughput = 0.
@@ -89,7 +77,7 @@ class LLMEngine:
         num_added = 0
 
         while request_index < len(all_requests) or not self.is_finished():
-            # 连续添加请求（Continuous Batching）
+            # Continuous Batching: incrementally add requests
             while request_index < len(all_requests) and num_added < batch_size:
                 prompt, sp = all_requests[request_index]
                 self.add_request(prompt, sp)
@@ -109,7 +97,6 @@ class LLMEngine:
                     "Pending": f"{len(all_requests) - request_index}",
                 })
 
-            # 收集输出
             for seq_id, token_ids in output:
                 outputs[seq_id] = token_ids
                 if use_tqdm:
