@@ -1,0 +1,40 @@
+{
+  "test_name": "kv_quant_throughput",
+  "batch_size": 8,
+  "max_input_len": 64,
+  "max_output_len": 64,
+  "results": [
+    {
+      "config": "No quantization",
+      "kv_quant": "none",
+      "avg_throughput": 227.27383353310836,
+      "avg_duration": 1.4959300359090169,
+      "avg_total_tokens": 335.0,
+      "overhead_pct": 0.0
+    },
+    {
+      "config": "INT8",
+      "kv_quant": "int8",
+      "avg_throughput": 49.71199340572732,
+      "avg_duration": 6.740430514017741,
+      "avg_total_tokens": 335.0,
+      "overhead_pct": 78.12682937013712
+    },
+    {
+      "config": "FP8_e4m3",
+      "kv_quant": "fp8_e4m3",
+      "avg_throughput": 49.67765575174267,
+      "avg_duration": 6.745237509409587,
+      "avg_total_tokens": 335.0,
+      "overhead_pct": 78.14193786434907
+    },
+    {
+      "config": "FP8_e5m2",
+      "kv_quant": "fp8_e5m2",
+      "avg_throughput": 48.192726644106024,
+      "avg_duration": 6.9531800746917725,
+      "avg_total_tokens": 335.0,
+      "overhead_pct": 78.79530349142216
+    }
+  ]
+}

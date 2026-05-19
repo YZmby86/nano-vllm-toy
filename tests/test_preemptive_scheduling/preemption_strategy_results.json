@@ -1,0 +1,16 @@
+{
+  "test_name": "preemption_strategy",
+  "results": {
+    "num_seqs": 16,
+    "completed_seqs": 16,
+    "total_tokens": 934,
+    "duration": 3.7584846019744873,
+    "throughput": 248.50441039703375,
+    "num_preemptions": 0,
+    "optimal_choices": 0,
+    "optimal_rate": 0,
+    "placed_at_front_count": 0,
+    "placed_at_front_rate": 0,
+    "decisions_first_20": []
+  }
+}

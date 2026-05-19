@@ -1,0 +1,131 @@
+{
+  "test_name": "kv_quant_memory_no_flashattn",
+  "description": "Memory comparison without flash_attn. INT8 uses fused kernel, FP8 uses dequant+manual attention.",
+  "batch_size": 8,
+  "block_size": 256,
+  "num_kv_heads": 8,
+  "head_dim": 128,
+  "dtype": "bfloat16",
+  "results": [
+    {
+      "context_length": 64,
+      "fp16": {
+        "peak_mb": 21.07,
+        "cache_mb": 12.0
+      },
+      "int8": {
+        "peak_mb": 6.25,
+        "cache_mb": 6.0,
+        "scale_mb": 0.19
+      },
+      "fp8_e4m3": {
+        "peak_mb": 27.26,
+        "cache_mb": 6.0,
+        "scale_mb": 0.19,
+        "dequant_temp_mb": 12.0
+      },
+      "fp8_e5m2": {
+        "peak_mb": 27.26,
+        "cache_mb": 6.0,
+        "scale_mb": 0.19,
+        "dequant_temp_mb": 12.0
+      }
+    },
+    {
+      "context_length": 128,
+      "fp16": {
+        "peak_mb": 21.95,
+        "cache_mb": 12.0
+      },
+      "int8": {
+        "peak_mb": 6.27,
+        "cache_mb": 6.0,
+        "scale_mb": 0.19
+      },
+      "fp8_e4m3": {
+        "peak_mb": 28.14,
+        "cache_mb": 6.0,
+        "scale_mb": 0.19,
+        "dequant_temp_mb": 12.0
+      },
+      "fp8_e5m2": {
+        "peak_mb": 28.14,
+        "cache_mb": 6.0,
+        "scale_mb": 0.19,
+        "dequant_temp_mb": 12.0
+      }
+    },
+    {
+      "context_length": 256,
+      "fp16": {
+        "peak_mb": 23.71,
+        "cache_mb": 12.0
+      },
+      "int8": {
+        "peak_mb": 6.3,
+        "cache_mb": 6.0,
+        "scale_mb": 0.19
+      },
+      "fp8_e4m3": {
+        "peak_mb": 29.9,
+        "cache_mb": 6.0,
+        "scale_mb": 0.19,
+        "dequant_temp_mb": 12.0
+      },
+      "fp8_e5m2": {
+        "peak_mb": 29.9,
+        "cache_mb": 6.0,
+        "scale_mb": 0.19,
+        "dequant_temp_mb": 12.0
+      }
+    },
+    {
+      "context_length": 512,
+      "fp16": {
+        "peak_mb": 35.23,
+        "cache_mb": 20.0
+      },
+      "int8": {
+        "peak_mb": 10.49,
+        "cache_mb": 10.0,
+        "scale_mb": 0.31
+      },
+      "fp8_e4m3": {
+        "peak_mb": 45.54,
+        "cache_mb": 10.0,
+        "scale_mb": 0.31,
+        "dequant_temp_mb": 20.0
+      },
+      "fp8_e5m2": {
+        "peak_mb": 45.54,
+        "cache_mb": 10.0,
+        "scale_mb": 0.31,
+        "dequant_temp_mb": 20.0
+      }
+    },
+    {
+      "context_length": 1024,
+      "fp16": {
+        "peak_mb": 58.26,
+        "cache_mb": 36.0
+      },
+      "int8": {
+        "peak_mb": 18.86,
+        "cache_mb": 18.0,
+        "scale_mb": 0.56
+      },
+      "fp8_e4m3": {
+        "peak_mb": 76.83,
+        "cache_mb": 18.0,
+        "scale_mb": 0.56,
+        "dequant_temp_mb": 36.0
+      },
+      "fp8_e5m2": {
+        "peak_mb": 76.83,
+        "cache_mb": 18.0,
+        "scale_mb": 0.56,
+        "dequant_temp_mb": 36.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "test_name": "kv_quant_memory_savings",
+  "batch_size": 8,
+  "prompt_length": 64,
+  "max_tokens": 64,
+  "results": [
+    {
+      "config": "No quantization",
+      "kv_quant": "none",
+      "allocated_mb": 4665.013671875,
+      "peak_mb": 4669.39404296875,
+      "num_blocks": 125,
+      "kv_cache_mb": 3500.0,
+      "scale_mb": 0,
+      "model_and_overhead_mb": 1165.013671875,
+      "savings_pct": 0.0,
+      "dtype": "torch.bfloat16"
+    },
+    {
+      "config": "INT8",
+      "kv_quant": "int8",
+      "allocated_mb": 4659.013671875,
+      "peak_mb": 4903.22021484375,
+      "num_blocks": 242,
+      "kv_cache_mb": 3388.0,
+      "scale_mb": 105.875,
+      "model_and_overhead_mb": 1165.138671875,
+      "savings_pct": 0.1286169864018527,
+      "dtype": "torch.int8"
+    },
+    {
+      "config": "FP8_e4m3",
+      "kv_quant": "fp8_e4m3",
+      "allocated_mb": 4659.013671875,
+      "peak_mb": 4903.22021484375,
+      "num_blocks": 242,
+      "kv_cache_mb": 3388.0,
+      "scale_mb": 105.875,
+      "model_and_overhead_mb": 1165.138671875,
+      "savings_pct": 0.1286169864018527,
+      "dtype": "torch.float8_e4m3fn"
+    },
+    {
+      "config": "FP8_e5m2",
+      "kv_quant": "fp8_e5m2",
+      "allocated_mb": 4659.013671875,
+      "peak_mb": 4903.22021484375,
+      "num_blocks": 242,
+      "kv_cache_mb": 3388.0,
+      "scale_mb": 105.875,
+      "model_and_overhead_mb": 1165.138671875,
+      "savings_pct": 0.1286169864018527,
+      "dtype": "torch.float8_e5m2"
+    }
+  ]
+}
