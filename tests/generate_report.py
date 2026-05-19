@@ -141,10 +141,11 @@ def generate_batching_section(data):
     # 技术亮点
     lines.append("### 技术亮点\n")
     lines.append("1. **Per-step 调度决策**：每步独立决定是 prefill 还是 decode，灵活适配负载")
-    lines.append("2. **CUDA Graph 优化**：decode 阶段使用预捕获的 CUDA Graph（batch_size 1-512），消除 kernel launch 开销")
-    lines.append("3. **Variable-length Flash Attention**：prefill 使用 `cu_seqlens` 打包不同长度序列，无 padding 浪费")
-    lines.append("4. **Prefix Caching**：相同 prompt 前缀的序列共享 KV cache block（xxhash 链式哈希），减少重复计算")
-    lines.append("5. **序列 IPC 优化**：`__getstate__`/`__setstate__` 在 decode 时只传输 `last_token`，减少 IPC 开销\n")
+    lines.append("2. **Chunked Prefill**：长 prompt 拆分为多个 step 执行，不超过 `max_num_batched_tokens` 预算")
+    lines.append("3. **CUDA Graph 优化**：decode 阶段使用预捕获的 CUDA Graph（batch_size 1-512），消除 kernel launch 开销")
+    lines.append("4. **Variable-length Flash Attention**：prefill 使用 `cu_seqlens` 打包不同长度序列，无 padding 浪费")
+    lines.append("5. **Prefix Caching**：相同 prompt 前缀的序列共享 KV cache block（xxhash 链式哈希），减少重复计算")
+    lines.append("6. **序列 IPC 优化**：`__getstate__`/`__setstate__` 在 decode 时只传输 `last_token`，减少 IPC 开销\n")
 
     # 测试结果
     lines.append("### 测试结果\n")
@@ -212,8 +213,8 @@ def generate_preemption_section(data):
     lines.append("### 架构设计\n")
     lines.append("当 KV cache 显存不足时，调度器通过**抢占（preemption）**释放显存：\n")
     lines.append("1. **触发条件**：decode 阶段 `block_manager.can_append(seq)` 返回 False（无空闲 block）")
-    lines.append("2. **选择策略**：`_select_preempt_target()` 实现**最短作业优先**（SJF），")
-    lines.append("   选择 `max_tokens - num_completion_tokens` 最小的序列作为抢占目标")
+    lines.append("2. **选择策略**：简单弹出 `running` 队列末尾的序列（`self.running.pop()`），")
+    lines.append("   放回 waiting 队列头部并释放其 KV cache block")
     lines.append("3. **抢占动作**：释放目标序列的全部 KV cache block，将其放回 waiting 队列头部")
     lines.append("4. **恢复方式**：被抢占的序列需要**重新 prefill**（recompute 策略，无 swap）\n")
     lines.append("Prefix caching 可以缓解重计算开销：如果被抢占序列的 prompt 前缀仍被其他序列使用，")
@@ -235,22 +236,8 @@ def generate_preemption_section(data):
     if data and "tests" in data:
         tests = data["tests"]
 
-        # Block 管理测试
-        if "block_manager" in tests and "error" not in tests["block_manager"]:
-            lines.append("#### Block 管理单元测试\n")
-            bm = tests["block_manager"]
-            lines.append(f"- 通过: {bm.get('passed', 0)}/{bm.get('total', 0)}")
-            lines.append(f"- 全部通过: {'是' if bm.get('all_passed') else '否'}\n")
-            if "results" in bm:
-                rows = []
-                for r in bm["results"]:
-                    status = "PASS" if r.get("passed") else "FAIL"
-                    rows.append([r.get("test", ""), status, r.get("error", "")])
-                lines.append(format_table(["测试项", "结果", "备注"], rows))
-                lines.append("")
-
-        # 显存压力测试
-        if "memory_pressure" in tests and "error" not in tests["memory_pressure"]:
+    # 显存压力测试
+    if "memory_pressure" in tests and "error" not in tests["memory_pressure"]:
             lines.append("#### 显存压力下的抢占行为\n")
             mp = tests["memory_pressure"].get("results", [])
             if mp:
@@ -268,20 +255,10 @@ def generate_preemption_section(data):
                 lines.append(format_table(["显存限制", "完成率", "抢占次数", "Throughput (tok/s)"], rows))
                 lines.append("")
 
-        # 抢占策略测试
-        if "preemption_strategy" in tests and "error" not in tests["preemption_strategy"]:
-            lines.append("#### 抢占策略验证\n")
-            ps = tests["preemption_strategy"].get("results", {})
-            if "error" not in ps:
-                lines.append(f"- 总抢占次数: {ps.get('num_preemptions', 'N/A')}")
-                lines.append(f"- 最优选择率: {ps.get('optimal_rate', 0):.1f}%")
-                lines.append(f"- 放回队列头部率: {ps.get('placed_at_front_rate', 0):.1f}%")
-                lines.append("")
-
     # 开发难点
     lines.append("### 开发难点与坑点\n")
-    lines.append("1. **自抢占问题**：当 running 队列中只有当前序列时，`_select_preempt_target()` ")
-    lines.append("   可能选择当前序列自身进行抢占，需要特殊处理")
+    lines.append("1. **Chunked Prefill 交互**：长 prompt 被拆为多个 step 后，若中途被抢占则需要从头重新 prefill，")
+    lines.append("   增加了重计算开销")
     lines.append("2. **Block 分配保守策略**：`can_allocate()` 要求一次性有足够 free block，")
     lines.append("   在显存紧张时可能导致无法调度新序列，即使碎片化的 block 总量足够")
     lines.append("3. **无 swap 的局限性**：被抢占序列的 KV cache 被完全丢弃，需要重新 prefill，")
@@ -318,7 +295,9 @@ def main():
     # 加载测试结果（支持聚合或独立文件）
     kv_data = load_aggregated_or_individual(base_dir, "test_kv_quant")
     cb_data = load_aggregated_or_individual(base_dir, "test_continuous_batching")
-    ps_data = load_aggregated_or_individual(base_dir, "test_preemptive_scheduling")
+    ps_data = load_results(os.path.join(base_dir, "memory_pressure_results.json"))
+    if ps_data:
+        ps_data = {"test_suite": "memory_pressure", "tests": {"memory_pressure": ps_data}}
 
     # 生成报告
     lines = []
@@ -327,7 +306,7 @@ def main():
 
     # 项目概述
     lines.append("## 项目概述\n")
-    lines.append("Nano-vLLM 是一个约 1,200 行的 vLLM 核心推理引擎的极简重新实现，")
+    lines.append("Nano-vLLM 是一个约 1,500 行的 vLLM 核心推理引擎的极简重新实现，")
     lines.append("支持连续批处理、分页注意力、前缀缓存、CUDA Graph、Tensor Parallelism、")
     lines.append("以及 INT8/FP8 KV cache 量化。目前仅支持 Qwen3 模型架构。\n")
     lines.append("本报告聚焦三个核心优化的技术细节和测试结果。\n")

@@ -2,11 +2,12 @@
 
 ## 1. 项目概览
 
-Nano-vLLM 是一个从零构建的轻量级 vLLM 实现，整个推理引擎仅用约 1,200 行 Python 代码完成。项目目标是提供一个可读性高、功能完整的 LLM 离线推理引擎，同时保持与 vLLM 相当的推理性能。
+Nano-vLLM 是一个从零构建的轻量级 vLLM 实现，整个推理引擎仅用约 1,500 行 Python 代码完成。项目目标是提供一个可读性高、功能完整的 LLM 离线推理引擎，同时保持与 vLLM 相当的推理性能。
 
 ### 核心特性
 
 - **连续批处理（Continuous Batching）**：动态调度请求，最大化 GPU 利用率
+- **分块预填充（Chunked Prefill）**：长 prompt 拆分为多个 step 执行，改善首 token 延迟
 - **分页注意力（Paged Attention）**：KV Cache 按块分配，避免内存碎片
 - **前缀缓存（Prefix Caching）**：基于 xxhash 的块级去重，跳过重复前缀计算
 - **张量并行（Tensor Parallelism）**：支持 1-8 GPU 的模型分片
@@ -94,8 +95,9 @@ LLMEngine.generate()
             │
             ▼
         Scheduler.schedule()
-            ├─ Prefill: 从 waiting 取出序列 → 分配 KV Cache 块 → 移入 running
-            └─ Decode:  从 running 取出序列 → 检查块空间 → 可能触发抢占
+            ├─ Prefill: 从 waiting 取出序列 → can_allocate 检查 → 按 num_scheduled_tokens 部分调度
+            │            （长 prompt 拆多次，未完成时仍留在 waiting 队列）
+            └─ Decode:  从 running 取出序列 → 检查块空间 → 简单 pop 抢占
             │
             ▼
         ModelRunner.run(seqs, is_prefill)
@@ -104,8 +106,11 @@ LLMEngine.generate()
             └─ Sampler: 从 logits 采样得到 token_id
             │
             ▼
-        Scheduler.postprocess()
-            ├─ 追加生成的 token
+        Scheduler.postprocess(seqs, token_ids, is_prefill)
+            ├─ hash_blocks(): 计算已调度块的 xxhash
+            ├─ 推进 num_cached_tokens + 清空 num_scheduled_tokens
+            ├─ prefill 未完成则跳过 append_token（继续等待下次调度）
+            ├─ 追加生成的 token（prefill 完成或 decode）
             ├─ 检查 EOS / max_tokens 终止条件
             └─ 释放已完成序列的 KV Cache 块
 ```
@@ -166,10 +171,11 @@ LLMEngine.generate()
 引擎核心，负责协调所有组件。初始化流程：
 
 1. 创建 `Config` 配置对象
-2. 为每个 TP worker 创建子进程（`torch.multiprocessing.spawn`）
-3. 在 rank 0 创建 `ModelRunner`（加载模型、分配 KV Cache、捕获 CUDA Graph）
-4. 加载分词器，设置 EOS token
-5. 创建 `Scheduler`
+2. 设置 `Sequence.block_size = config.kvcache_block_size`（类变量，统一各序列的块大小）
+3. 为每个 TP worker 创建子进程（`torch.multiprocessing.spawn`）
+4. 在 rank 0 创建 `ModelRunner`（加载模型、分配 KV Cache、捕获 CUDA Graph）
+5. 加载分词器，设置 EOS token
+6. 创建 `Scheduler`
 
 核心方法：
 
@@ -187,23 +193,27 @@ LLMEngine.generate()
 
 **阶段一：Prefill（预填充）**
 
-从 `waiting` 队列头部依次取出序列，检查：
-- 当前序列数 < `max_num_seqs`
-- 批次 token 数 + 序列长度 <= `max_num_batched_tokens`
-- `block_manager.can_allocate(seq)` — 有足够的空闲块
+采用 **Chunked Prefill** 策略，从 `waiting` 队列头部取出序列，检查：
+- 当前已调度序列数 < `max_num_seqs`
+- 批次 token 预算有剩余（`max_num_batched_tokens - num_batched_tokens > 0`）
+- `block_manager.can_allocate(seq)` — 返回可缓存的块数（-1 表示空间不足）
 
-满足条件则分配 KV Cache 块，将序列移入 `running`，返回 `(seqs, is_prefill=True)`。
+满足条件时，计算本次可调度的 token 数（取序列剩余 token 和批次剩余预算的较小值），设置 `seq.num_scheduled_tokens`。如果 `num_cached_tokens + num_scheduled_tokens == num_tokens`，序列预填充完成，移入 `running`；否则留在 `waiting`，下次继续调度剩余部分。这允许长 prompt 在多个 step 中渐进完成。
 
 **阶段二：Decode（解码）**
 
-如果没有序列需要 prefill，则调度所有 `running` 序列进行解码。对每个序列检查 `block_manager.can_append(seq)` — 仅在当前块溢出时需要新块。如果空间不足，触发抢占：
+如果没有序列需要 prefill，则调度所有 `running` 序列进行解码。对每个序列检查 `block_manager.can_append(seq)` — 仅在当前块溢出时需要新块。如果空间不足，触发抢占：简单弹出 `running` 队列的最后一个序列（`self.running.pop()`），释放其 KV Cache 块，放回 `waiting` 队列头部。
 
-- **智能抢占策略**（`_select_preempt_target`）：选择剩余 token 最少的序列（最接近完成的），最小化重计算开销
-- 被抢占的序列移回 `waiting` 队列头部，释放其 KV Cache 块
+**`postprocess()` 方法（3 参数）：**
 
-**`postprocess()` 方法：**
+```python
+def postprocess(self, seqs, token_ids, is_prefill):
+```
 
-为每个序列追加生成的 token。当生成 EOS token（除非 `ignore_eos`）或达到 `max_tokens` 时，标记序列完成并释放资源。
+1. **哈希计算**：调用 `block_manager.hash_blocks(seq)` 计算本次调度块的 xxhash
+2. **状态推进**：`num_cached_tokens += num_scheduled_tokens`，`num_scheduled_tokens = 0`
+3. **prefill 未完成**：跳过 `append_token`，序列停留在 `waiting` 等待下次调度
+4. **prefill 完成或 decode**：`append_token(token_id)`，检查 EOS/max_tokens，完成后释放资源
 
 #### Sequence 序列
 
@@ -218,9 +228,13 @@ LLMEngine.generate()
 | `token_ids` | 完整 token 列表（prompt + 生成） |
 | `block_table` | KV Cache 块 ID 列表 |
 | `num_cached_tokens` | 前缀缓存命中的 token 数 |
+| `num_scheduled_tokens` | 当前 step 已调度的 token 数（Chunked Prefill） |
+| `is_prefill` | 当前是否处于 prefill 阶段 |
 | `temperature` / `max_tokens` / `ignore_eos` | 采样参数 |
 
-实现了自定义的 `__getstate__`/`__setstate__` 方法，用于跨进程的高效 pickle 序列化（通过 SharedMemory 进行 TP 通信时，decode 阶段仅传输 `last_token` 而非完整 token 列表）。
+- `first_token` 属性：返回 `num_prompt_tokens`，即首个生成 token 的位置
+
+实现了自定义的 `__getstate__`/`__setstate__` 方法，用于跨进程的高效 pickle 序列化。prefill 阶段传输完整 `token_ids`，decode 阶段仅传输 `last_token`（通过 `is_prefill` 标志判定），大幅减少 IPC 开销。
 
 #### BlockManager 块管理器
 
@@ -242,11 +256,12 @@ LLMEngine.generate()
 
 | 方法 | 说明 |
 |------|------|
-| `can_allocate(seq)` | 检查空闲块数是否 >= 序列所需块数 |
-| `allocate(seq)` | 为序列分配所有块，尽可能复用缓存块 |
+| `can_allocate(seq)` | 返回可缓存的块数 `int`（-1 表示空间不足），同时检查空闲块数 |
+| `allocate(seq, num_cached_blocks)` | 为序列分配所有块，前 `num_cached_blocks` 个尝试复用缓存 |
 | `deallocate(seq)` | 递减引用计数，释放归零的块 |
 | `can_append(seq)` | 检查是否需要新块（仅当 `len(seq) % block_size == 1`） |
-| `may_append(seq)` | 溢出时分配新块，否则完成当前块的哈希计算 |
+| `may_append(seq)` | 溢出时分配新块 |
+| `hash_blocks(seq)` | 在 postprocess 中独立调用，计算本次调度块的 xxhash（链式） |
 
 #### ModelRunner 模型执行器
 
@@ -297,9 +312,9 @@ Qwen3ForCausalLM
   │     │     ├── RMSNorm               # 输入归一化
   │     │     ├── Qwen3Attention
   │     │     │     ├── QKVParallelLinear    # 融合 Q/K/V 投影
-  │     │     │     ├── QKV RMSNorm         # Qwen3 特有的 q_norm / k_norm
-  │     │     │     ├── RotaryEmbedding     # RoPE 位置编码
-  │     │     │     ├── Attention           # FlashAttention + KV Cache
+  │     │     │     ├── QKV RMSNorm         # Qwen3 特有的 q_norm / k_norm（仅 qkv_bias=False 时）
+  │     │     │     ├── RotaryEmbedding     # RoPE 位置编码，支持 rope_scaling 动态配置
+  │     │     │     ├── Attention           # FlashAttention + KV Cache（支持量化）
   │     │     │     └── RowParallelLinear   # 输出投影
   │     │     ├── RMSNorm               # 后注意力归一化
   │     │     └── Qwen3MLP
@@ -309,6 +324,8 @@ Qwen3ForCausalLM
   │     └── RMSNorm                     # 最终归一化
   └── ParallelLMHead                    # LM Head（复用 embedding 权重）
 ```
+
+`rope_scaling` 通过 `getattr(config, "rope_scaling", None)` 动态从 HuggingFace 配置读取，支持 Qwen3 自定义 RoPE 扩展策略。`rope_theta` 在 `rope_scaling` 为 dict 时优先从其 `"rope_theta"` 键中获取。
 
 **packed_modules_mapping**：定义 HuggingFace 权重名到融合模块的映射：
 - `q_proj` + `k_proj` + `v_proj` → `qkv_proj`（QKV 融合投影）
@@ -370,7 +387,7 @@ Triton 核函数：
 | `ColumnParallelLinear` | 输出维度分片 | 按列切分权重 |
 | `MergedColumnParallelLinear` | 输出维度分片（多投影融合） | gate + up 融合 |
 | `QKVParallelLinear` | 输出维度分片（Q/K/V 融合） | QKV 投影 |
-| `RowParallelLinear` | 输入维度分片 + all_reduce | 输出投影 |
+| `RowParallelLinear` | 输入维度分片 + all_reduce；支持 `bias` 参数（ndim==1 走独立分支） | 输出投影 |
 
 #### 其他层
 
@@ -411,9 +428,11 @@ Triton 核函数：
 
 ## 4. 关键设计决策
 
-### 4.1 连续批处理
+### 4.1 连续批处理与 Chunked Prefill
 
 Nano-vLLM 的连续批处理实现在 `LLMEngine.generate()` 中：请求以 `batch_size` 为单位增量添加到调度器，而非一次性提交所有请求。每次 `step()` 调用中，调度器优先处理 prefill（新请求），然后处理 decode（已有请求），使得新旧请求可以交替执行。
+
+**Chunked Prefill** 是对连续批处理的补充：长 prompt 的 prefill 阶段可以拆分为多个 step，每个 step 处理 `num_scheduled_tokens` 个 token，不超过批次 token 预算。未完成的 prefill 序列仍然留在 `waiting` 队列，下次 step 继续调度。这避免了单个长 prompt 阻塞整体调度，改善了系统延迟和吞吐。
 
 ### 4.2 分页注意力与前缀缓存
 
@@ -437,6 +456,7 @@ CUDA Graph 要求输入形状固定。Prefill 阶段的序列长度不一致，�
 
 | 优化技术 | 应用位置 | 效果 |
 |----------|----------|------|
+| **Chunked Prefill** | Scheduler | 拆分长 prompt，避免阻塞调度 |
 | **CUDA Graph** | Decode 阶段 | 消除 CPU 内核启动开销 |
 | **torch.compile** | RMSNorm、RoPE、Sampler、SiluAndMul | 算子融合，减少内存带宽 |
 | **融合残差 RMSNorm** | `add_rms_forward` | 一次读写完成残差加法和归一化 |
@@ -444,8 +464,8 @@ CUDA Graph 要求输入形状固定。Prefill 阶段的序列长度不一致，�
 | **KV Cache 量化** | INT8/FP8 | ~50% KV Cache 内存节省 |
 | **前缀缓存** | BlockManager | 跳过共享前缀的重复 prefill |
 | **连续批处理** | Scheduler + generate() | 最大化 GPU 利用率 |
-| **智能抢占** | Scheduler | 优先抢占接近完成的序列，最小化重计算 |
 | **融合 QKV/Gate-Up 投影** | QKVParallelLinear, MergedColumnParallelLinear | 减少矩阵乘法次数 |
+| **`rope_scaling` 动态配置** | Qwen3Attention | 支持 Qwen3 自定义 RoPE 扩展策略 |
 
 ---
 

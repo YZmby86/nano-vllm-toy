@@ -68,7 +68,7 @@ def test_with_memory_pressure(model_path, gpu_memory_utilization, num_seqs, max_
             "duration": duration,
             "throughput": total_tokens / duration,
             "num_preemptions": len(preemption_events),
-            "preemption_events": preemption_events[:50],  # 只保存前 50 个
+            "preemption_events": preemption_events[:50],
         }
 
         llm.exit()
@@ -109,7 +109,6 @@ def main():
     max_input_len = 128
     max_output_len = 64
 
-    # 测试不同的显存限制
     memory_levels = [0.9, 0.7, 0.5]
     results = []
 
@@ -125,7 +124,6 @@ def main():
             print(f"  抢占次数: {result['num_preemptions']}")
             print(f"  吞吐量: {result['throughput']:.2f} tok/s")
 
-    # 输出对比表
     print("\n" + "=" * 70)
     print(f"{'Mem Limit':<12} {'Completed':<12} {'Preemptions':<15} {'Throughput':<15} {'Duration':<10}")
     print("-" * 70)
@@ -146,10 +144,10 @@ def main():
         "max_output_len": max_output_len,
         "results": results,
     }
-    with open("tests/test_preemptive_scheduling/memory_pressure_results.json", "w") as f:
+    with open("tests/memory_pressure_results.json", "w") as f:
         json.dump(output, f, indent=2, default=str)
 
-    print("\n结果已保存到 tests/test_preemptive_scheduling/memory_pressure_results.json")
+    print("\n结果已保存到 tests/memory_pressure_results.json")
     return output
 
 
