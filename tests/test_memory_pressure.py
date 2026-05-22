@@ -53,7 +53,7 @@ def test_with_memory_pressure(model_path, gpu_memory_utilization, num_seqs, max_
         llm.generate(["Warming up: "], SamplingParams())
 
         t = time.time()
-        outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=False, batch_size=8)
+        outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=False)
         duration = time.time() - t
 
         total_tokens = sum(len(output["token_ids"]) for output in outputs)

@@ -15,7 +15,7 @@ from random import randint, seed
 from nanovllm import LLM, SamplingParams
 
 
-def run_workload(model_path, workload_name, num_seqs, input_range, output_range, batch_size=8):
+def run_workload(model_path, workload_name, num_seqs, input_range, output_range):
     """运行指定负载"""
     seed(0)
 
@@ -29,7 +29,7 @@ def run_workload(model_path, workload_name, num_seqs, input_range, output_range,
     llm.generate(["Warming up: "], SamplingParams())
 
     t = time.time()
-    outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=False, batch_size=batch_size)
+    outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=False)
     duration = time.time() - t
 
     total_tokens = sum(len(output["token_ids"]) for output in outputs)
@@ -55,7 +55,7 @@ def run_workload(model_path, workload_name, num_seqs, input_range, output_range,
     return result
 
 
-def run_mixed_workload(model_path, num_seqs=18, batch_size=8):
+def run_mixed_workload(model_path, num_seqs=18):
     """运行混合负载"""
     seed(0)
 
@@ -84,7 +84,7 @@ def run_mixed_workload(model_path, num_seqs=18, batch_size=8):
     llm.generate(["Warming up: "], SamplingParams())
 
     t = time.time()
-    outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=False, batch_size=batch_size)
+    outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=False)
     duration = time.time() - t
 
     total_tokens = sum(len(output["token_ids"]) for output in outputs)

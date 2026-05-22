@@ -62,51 +62,29 @@ class LLMEngine:
         prompts: list[str] | list[list[int]],
         sampling_params: SamplingParams | list[SamplingParams],
         use_tqdm: bool = True,
-        batch_size: int = 16,
     ) -> list[str]:
-        if use_tqdm:
-            pbar = tqdm(total=len(prompts), desc="Generating", dynamic_ncols=True, position=0, leave=True)
-
+        pbar = tqdm(total=len(prompts), desc="Generating", dynamic_ncols=True, disable=not use_tqdm)
         if not isinstance(sampling_params, list):
             sampling_params = [sampling_params] * len(prompts)
-
-        all_requests = list(zip(prompts, sampling_params))
+        for prompt, sp in zip(prompts, sampling_params):
+            self.add_request(prompt, sp)
         outputs = {}
         prefill_throughput = decode_throughput = 0.
-        request_index = 0
-        num_added = 0
-
-        while request_index < len(all_requests) or not self.is_finished():
-            # Continuous Batching: incrementally add requests
-            while request_index < len(all_requests) and num_added < batch_size:
-                prompt, sp = all_requests[request_index]
-                self.add_request(prompt, sp)
-                request_index += 1
-                num_added += 1
-
+        while not self.is_finished():
             t = perf_counter()
             output, num_tokens = self.step()
-            if use_tqdm:
-                if num_tokens > 0:
-                    prefill_throughput = num_tokens / (perf_counter() - t)
-                else:
-                    decode_throughput = -num_tokens / (perf_counter() - t)
-                pbar.set_postfix({
-                    "Prefill": f"{int(prefill_throughput)}tok/s",
-                    "Decode": f"{int(decode_throughput)}tok/s",
-                    "Pending": f"{len(all_requests) - request_index}",
-                })
-
+            if num_tokens > 0:
+                prefill_throughput = num_tokens / (perf_counter() - t)
+            else:
+                decode_throughput = -num_tokens / (perf_counter() - t)
+            pbar.set_postfix({
+                "Prefill": f"{int(prefill_throughput)}tok/s",
+                "Decode": f"{int(decode_throughput)}tok/s",
+            })
             for seq_id, token_ids in output:
                 outputs[seq_id] = token_ids
-                if use_tqdm:
-                    pbar.update(1)
-                num_added -= 1
-
+                pbar.update(1)
+        pbar.close()
         outputs = [outputs[seq_id] for seq_id in sorted(outputs.keys())]
         outputs = [{"text": self.tokenizer.decode(token_ids), "token_ids": token_ids} for token_ids in outputs]
-
-        if use_tqdm:
-            pbar.close()
-
         return outputs

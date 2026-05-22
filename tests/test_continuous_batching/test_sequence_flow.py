@@ -55,7 +55,7 @@ def track_sequence_flow(model_path, num_seqs=8, max_input_len=64, max_output_len
         llm.generate(["Warming up: "], SamplingParams())
 
         t = time.time()
-        outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=False, batch_size=8)
+        outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=False)
         duration = time.time() - t
 
         total_tokens = sum(len(output["token_ids"]) for output in outputs)

@@ -42,8 +42,8 @@ def run_static_batching(model_path, num_seqs=16, max_input_len=128, max_output_l
     }
 
 
-def run_continuous_batching(model_path, num_seqs=16, batch_size=4, max_input_len=128, max_output_len=128):
-    """连续批处理：分批提交，每批 batch_size 个"""
+def run_continuous_batching(model_path, num_seqs=16, max_input_len=128, max_output_len=128):
+    """分批提交"""
     seed(0)
 
     llm = LLM(model_path, enforce_eager=True, max_model_len=512)
@@ -55,11 +55,12 @@ def run_continuous_batching(model_path, num_seqs=16, batch_size=4, max_input_len
 
     t = time.time()
     all_outputs = []
+    batch_size = 4
     for i in range(0, num_seqs, batch_size):
         end = min(i + batch_size, num_seqs)
         batch_prompts = prompt_token_ids[i:end]
         batch_params = sampling_params[i:end]
-        outputs = llm.generate(batch_prompts, batch_params, use_tqdm=False, batch_size=batch_size)
+        outputs = llm.generate(batch_prompts, batch_params, use_tqdm=False)
         all_outputs.extend(outputs)
     duration = time.time() - t
 
@@ -92,37 +93,27 @@ def main():
     print(f"  耗时: {static_result['duration']:.2f}s")
     print(f"  吞吐量: {static_result['throughput']:.2f} tok/s")
 
-    # 连续批处理 (不同 batch_size)
-    batch_sizes = [4, 8]
-    cb_results = []
-
-    for bs in batch_sizes:
-        print(f"\n测试连续批处理 (batch_size={bs})...")
-        cb_result = run_continuous_batching(model_path, num_seqs, bs)
-        improvement = (cb_result["throughput"] / static_result["throughput"] - 1) * 100
-        cb_results.append({
-            "batch_size": bs,
-            **cb_result,
-            "improvement_pct": improvement,
-        })
-        print(f"  总 tokens: {cb_result['total_tokens']}")
-        print(f"  耗时: {cb_result['duration']:.2f}s")
-        print(f"  吞吐量: {cb_result['throughput']:.2f} tok/s")
-        print(f"  相对静态批处理: {improvement:+.1f}%")
+    # 连续批处理
+    print("\n测试连续批处理...")
+    cb_result = run_continuous_batching(model_path, num_seqs)
+    improvement = (cb_result["throughput"] / static_result["throughput"] - 1) * 100
+    print(f"  总 tokens: {cb_result['total_tokens']}")
+    print(f"  耗时: {cb_result['duration']:.2f}s")
+    print(f"  吞吐量: {cb_result['throughput']:.2f} tok/s")
+    print(f"  相对静态批处理: {improvement:+.1f}%")
 
     # 输出对比表
     print("\n" + "=" * 70)
     print(f"{'Mode':<25} {'Throughput (tok/s)':<20} {'Duration (s)':<15} {'Improvement':<10}")
     print("-" * 70)
     print(f"{'Static (all at once)':<25} {static_result['throughput']:<20.2f} {static_result['duration']:<15.2f} {'baseline':<10}")
-    for r in cb_results:
-        print(f"{'Continuous (bs=' + str(r['batch_size']) + ')':<25} {r['throughput']:<20.2f} {r['duration']:<15.2f} {r['improvement_pct']:+.1f}%")
+    print(f"{'Batched (seq 4)':<25} {cb_result['throughput']:<20.2f} {cb_result['duration']:<15.2f} {improvement:+.1f}%")
 
     output = {
         "test_name": "batching_throughput",
         "num_seqs": num_seqs,
         "static_batching": static_result,
-        "continuous_batching": cb_results,
+        "continuous_batching": cb_result,
     }
     with open("tests/test_continuous_batching/throughput_results.json", "w") as f:
         json.dump(output, f, indent=2)

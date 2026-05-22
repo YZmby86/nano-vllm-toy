@@ -68,7 +68,7 @@ def test_multi_batch():
         end = min(i + batch_size, num_seqs)
         batch_prompts = prompt_token_ids[i:end]
         batch_params = sampling_params[i:end]
-        outputs = llm.generate(batch_prompts, batch_params, use_tqdm=(i == 0), batch_size=batch_size)
+        outputs = llm.generate(batch_prompts, batch_params, use_tqdm=(i == 0))
         all_outputs.extend(outputs)
     t = (time.time() - t)
 
@@ -116,7 +116,7 @@ def test_mixed_length():
     llm.generate(["Warming up: "], SamplingParams())
 
     t = time.time()
-    outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=True, batch_size=16)
+    outputs = llm.generate(prompt_token_ids, sampling_params, use_tqdm=True)
     t = (time.time() - t)
     total_tokens = sum(len(output["token_ids"]) for output in outputs)
     throughput = total_tokens / t
@@ -150,7 +150,7 @@ def test_stress():
         end = min(i + batch_size, num_seqs)
         batch_prompts = prompt_token_ids[i:end]
         batch_params = sampling_params[i:end]
-        outputs = llm.generate(batch_prompts, batch_params, use_tqdm=(i == 0), batch_size=batch_size)
+        outputs = llm.generate(batch_prompts, batch_params, use_tqdm=(i == 0))
         all_outputs.extend(outputs)
     t = (time.time() - t)
 
