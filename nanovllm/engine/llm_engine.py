@@ -35,8 +35,11 @@ class LLMEngine:
         atexit.register(self.exit)
 
     def exit(self):
+        if not hasattr(self, "model_runner"):
+            return
         self.model_runner.call("exit")
         del self.model_runner
+        atexit.unregister(self.exit)
         for p in self.ps:
             p.join()
 

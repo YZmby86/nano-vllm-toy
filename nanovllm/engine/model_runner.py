@@ -109,16 +109,57 @@ class ModelRunner:
         current = torch.cuda.memory_stats()["allocated_bytes.all.current"]
         num_kv_heads = hf_config.num_key_value_heads // self.world_size
         head_dim = getattr(hf_config, "head_dim", hf_config.hidden_size // hf_config.num_attention_heads)
-        block_bytes = 2 * hf_config.num_hidden_layers * self.block_size * num_kv_heads * head_dim * hf_config.dtype.itemsize
+
+        # Calculate block memory requirements based on quantization format
+        if config.is_kv_quant:
+            quant_format = config.kv_quant_format
+            # 1 byte per FP8/INT8 elem + 4 bytes per (token, head) scale
+            block_bytes = (2 * hf_config.num_hidden_layers * self.block_size * num_kv_heads * head_dim * 1
+                           + 2 * hf_config.num_hidden_layers * self.block_size * num_kv_heads * 4)
+        else:
+            block_bytes = 2 * hf_config.num_hidden_layers * self.block_size * num_kv_heads * head_dim * hf_config.dtype.itemsize
+
         config.num_kvcache_blocks = int(total * config.gpu_memory_utilization - used - peak + current) // block_bytes
         assert config.num_kvcache_blocks > 0
-        self.kv_cache = torch.empty(2, hf_config.num_hidden_layers, config.num_kvcache_blocks, self.block_size, num_kv_heads, head_dim)
-        layer_id = 0
-        for module in self.model.modules():
-            if hasattr(module, "k_cache") and hasattr(module, "v_cache"):
-                module.k_cache = self.kv_cache[0, layer_id]
-                module.v_cache = self.kv_cache[1, layer_id]
-                layer_id += 1
+
+        if config.is_kv_quant:
+            quant_format = config.kv_quant_format
+
+            if quant_format == 'int8':
+                dtype = torch.int8
+            elif quant_format == 'fp8_e4m3':
+                dtype = torch.float8_e4m3fn
+            elif quant_format == 'fp8_e5m2':
+                dtype = torch.float8_e5m2
+            else:
+                raise ValueError(f"Unknown quantization format: {quant_format}")
+
+            self.kv_cache = torch.empty(
+                2, hf_config.num_hidden_layers, config.num_kvcache_blocks, self.block_size, num_kv_heads * head_dim,
+                dtype=dtype)
+            self.kv_scale = torch.empty(
+                2, hf_config.num_hidden_layers, config.num_kvcache_blocks, self.block_size, num_kv_heads,
+                dtype=torch.float32)
+            layer_id = 0
+            for module in self.model.modules():
+                if hasattr(module, "k_cache") and hasattr(module, "v_cache"):
+                    module.k_cache  = self.kv_cache[0, layer_id]
+                    module.v_cache  = self.kv_cache[1, layer_id]
+                    module.k_scale  = self.kv_scale[0, layer_id]
+                    module.v_scale  = self.kv_scale[1, layer_id]
+                    module.kv_quant = True
+                    module.kv_quant_format = quant_format
+                    layer_id += 1
+        else:
+            self.kv_cache = torch.empty(2, hf_config.num_hidden_layers, config.num_kvcache_blocks, self.block_size, num_kv_heads, head_dim)
+            layer_id = 0
+            for module in self.model.modules():
+                if hasattr(module, "k_cache") and hasattr(module, "v_cache"):
+                    module.k_cache = self.kv_cache[0, layer_id]
+                    module.v_cache = self.kv_cache[1, layer_id]
+                    module.kv_quant = False
+                    module.kv_quant_format = None
+                    layer_id += 1
 
     def prepare_block_tables(self, seqs: list[Sequence]):
         max_len = max(len(seq.block_table) for seq in seqs)
@@ -188,7 +229,9 @@ class ModelRunner:
         return input_ids, positions
 
     def prepare_sample(self, seqs: list[Sequence]):
-        temperatures = [seq.temperature for seq in seqs]
+        temperatures = []
+        for seq in seqs:
+            temperatures.append(seq.temperature)
         temperatures = torch.tensor(temperatures, dtype=torch.float32, pin_memory=True).cuda(non_blocking=True)
         return temperatures
 

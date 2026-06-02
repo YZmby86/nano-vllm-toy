@@ -48,28 +48,73 @@ class Attention(nn.Module):
         head_dim,
         scale,
         num_kv_heads,
+        kv_quant: bool = False,
+        kv_quant_format: str | None = None,
     ):
         super().__init__()
         self.num_heads = num_heads
         self.head_dim = head_dim
         self.scale = scale
         self.num_kv_heads = num_kv_heads
+        self.kv_quant = kv_quant
+        self.kv_quant_format = kv_quant_format
         self.k_cache = self.v_cache = torch.tensor([])
+        # Scale tensors populated by ModelRunner when kv_quant=True
+        self.k_scale = self.v_scale = torch.tensor([])
 
     def forward(self, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor):
         context = get_context()
         k_cache, v_cache = self.k_cache, self.v_cache
+
         if k_cache.numel() and v_cache.numel():
-            store_kvcache(k, v, k_cache, v_cache, context.slot_mapping)
+            if self.kv_quant:
+                if self.kv_quant_format == 'int8':
+                    from nanovllm.layers.kv_quant import store_kvcache_int8
+                    store_kvcache_int8(k, v, k_cache, v_cache, self.k_scale, self.v_scale, context.slot_mapping)
+                elif self.kv_quant_format in ['fp8_e4m3', 'fp8_e5m2']:
+                    from nanovllm.layers.kv_quant import store_kvcache_fp8
+                    store_kvcache_fp8(k, v, k_cache, v_cache, self.k_scale, self.v_scale, context.slot_mapping,
+                                      format=self.kv_quant_format)
+            else:
+                store_kvcache(k, v, k_cache, v_cache, context.slot_mapping)
+
         if context.is_prefill:
             if context.block_tables is not None:    # prefix cache
-                k, v = k_cache, v_cache
+                if self.kv_quant:
+                    if self.kv_quant_format == 'int8':
+                        from nanovllm.layers.kv_quant import dequant_kvcache
+                        k = dequant_kvcache(k_cache, self.k_scale, self.num_kv_heads, self.head_dim)
+                        v = dequant_kvcache(v_cache, self.v_scale, self.num_kv_heads, self.head_dim)
+                    elif self.kv_quant_format in ['fp8_e4m3', 'fp8_e5m2']:
+                        from nanovllm.layers.kv_quant import dequant_kvcache_fp8
+                        k = dequant_kvcache_fp8(k_cache, self.k_scale, self.num_kv_heads, self.head_dim,
+                                                format=self.kv_quant_format, dtype=q.dtype)
+                        v = dequant_kvcache_fp8(v_cache, self.v_scale, self.num_kv_heads, self.head_dim,
+                                                format=self.kv_quant_format, dtype=q.dtype)
+                else:
+                    k, v = k_cache, v_cache
             o = flash_attn_varlen_func(q, k, v,
                                        max_seqlen_q=context.max_seqlen_q, cu_seqlens_q=context.cu_seqlens_q,
                                        max_seqlen_k=context.max_seqlen_k, cu_seqlens_k=context.cu_seqlens_k,
                                        softmax_scale=self.scale, causal=True, block_table=context.block_tables)
         else:    # decode
-            o = flash_attn_with_kvcache(q.unsqueeze(1), k_cache, v_cache,
-                                        cache_seqlens=context.context_lens, block_table=context.block_tables, 
-                                        softmax_scale=self.scale, causal=True)
+            if self.kv_quant:
+                # 先反量化KV缓存，然后使用标准FlashAttention
+                if self.kv_quant_format == 'int8':
+                    from nanovllm.layers.kv_quant import dequant_kvcache
+                    k_dequant = dequant_kvcache(k_cache, self.k_scale, self.num_kv_heads, self.head_dim, q.dtype)
+                    v_dequant = dequant_kvcache(v_cache, self.v_scale, self.num_kv_heads, self.head_dim, q.dtype)
+                elif self.kv_quant_format in ['fp8_e4m3', 'fp8_e5m2']:
+                    from nanovllm.layers.kv_quant import dequant_kvcache_fp8
+                    k_dequant = dequant_kvcache_fp8(k_cache, self.k_scale, self.num_kv_heads, self.head_dim,
+                                                    format=self.kv_quant_format, dtype=q.dtype)
+                    v_dequant = dequant_kvcache_fp8(v_cache, self.v_scale, self.num_kv_heads, self.head_dim,
+                                                    format=self.kv_quant_format, dtype=q.dtype)
+                o = flash_attn_with_kvcache(q.unsqueeze(1), k_dequant, v_dequant,
+                                            cache_seqlens=context.context_lens, block_table=context.block_tables,
+                                            softmax_scale=self.scale, causal=True)
+            else:
+                o = flash_attn_with_kvcache(q.unsqueeze(1), k_cache, v_cache,
+                                            cache_seqlens=context.context_lens, block_table=context.block_tables,
+                                            softmax_scale=self.scale, causal=True)
         return o

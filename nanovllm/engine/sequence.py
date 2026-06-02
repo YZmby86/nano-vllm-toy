@@ -7,6 +7,7 @@ from nanovllm.sampling_params import SamplingParams
 
 class SequenceStatus(Enum):
     WAITING = auto()
+    PREFILLING = auto()
     RUNNING = auto()
     FINISHED = auto()
 
@@ -57,8 +58,16 @@ class Sequence:
         return (self.num_tokens + self.block_size - 1) // self.block_size
 
     @property
+    def num_cached_blocks(self):
+        return self.num_cached_tokens // self.block_size
+
+    @property
     def last_block_num_tokens(self):
         return self.num_tokens - (self.num_blocks - 1) * self.block_size
+
+    @property
+    def first_token(self):
+        return self.num_prompt_tokens
 
     def block(self, i):
         assert 0 <= i < self.num_blocks

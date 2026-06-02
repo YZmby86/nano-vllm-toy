@@ -17,6 +17,8 @@ dependencies = [
     "transformers>=4.51.0",
     "flash-attn",
     "xxhash",
+    "numpy>=1.26.4",
+    "setuptools>=81.0.0",
 ]
 
 [project.urls]

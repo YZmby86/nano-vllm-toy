@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python test_quant_flash_attn.py)",
+      "Bash(uv run:*)"
+    ]
+  }
+}

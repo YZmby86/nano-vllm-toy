@@ -14,10 +14,11 @@ class Scheduler:
         self.block_size = config.kvcache_block_size
         self.block_manager = BlockManager(config.num_kvcache_blocks, config.kvcache_block_size)
         self.waiting: deque[Sequence] = deque()
+        self.prefilling: deque[Sequence] = deque()
         self.running: deque[Sequence] = deque()
 
     def is_finished(self):
-        return not self.waiting and not self.running
+        return not self.waiting and not self.prefilling and not self.running
 
     def add(self, seq: Sequence):
         self.waiting.append(seq)
@@ -26,7 +27,24 @@ class Scheduler:
         scheduled_seqs = []
         num_batched_tokens = 0
 
-        # prefill
+        # prefill phase — priority 1: resume partially prefilled sequences
+        while self.prefilling and len(scheduled_seqs) < self.max_num_seqs:
+            seq = self.prefilling[0]
+            remaining = self.max_num_batched_tokens - num_batched_tokens
+            if remaining == 0:
+                break
+            num_tokens = seq.num_tokens - seq.num_cached_tokens
+            seq.num_scheduled_tokens = min(num_tokens, remaining)
+            num_batched_tokens += seq.num_scheduled_tokens
+            if seq.num_cached_tokens + seq.num_scheduled_tokens == seq.num_tokens:
+                seq.status = SequenceStatus.RUNNING
+                self.prefilling.popleft()
+                self.running.append(seq)
+            else:
+                self.prefilling.rotate(-1)
+            scheduled_seqs.append(seq)
+
+        # prefill phase — priority 2: new sequences from waiting
         while self.waiting and len(scheduled_seqs) < self.max_num_seqs:
             seq = self.waiting[0]
             remaining = self.max_num_batched_tokens - num_batched_tokens
@@ -39,8 +57,6 @@ class Scheduler:
                 num_tokens = seq.num_tokens - num_cached_blocks * self.block_size
             else:
                 num_tokens = seq.num_tokens - seq.num_cached_tokens
-            if remaining < num_tokens and scheduled_seqs:  # only allow chunked prefill for the first seq
-                break
             if not seq.block_table:
                 self.block_manager.allocate(seq, num_cached_blocks)
             seq.num_scheduled_tokens = min(num_tokens, remaining)
@@ -49,12 +65,16 @@ class Scheduler:
                 seq.status = SequenceStatus.RUNNING
                 self.waiting.popleft()
                 self.running.append(seq)
+            else:
+                self.waiting.popleft()
+                seq.status = SequenceStatus.PREFILLING
+                self.prefilling.append(seq)
             scheduled_seqs.append(seq)
 
         if scheduled_seqs:
             return scheduled_seqs, True
 
-        # decode
+        # decode phase
         while self.running and len(scheduled_seqs) < self.max_num_seqs:
             seq = self.running.popleft()
             while not self.block_manager.can_append(seq):
@@ -89,4 +109,5 @@ class Scheduler:
             if (not seq.ignore_eos and token_id == self.eos) or seq.num_completion_tokens == seq.max_tokens:
                 seq.status = SequenceStatus.FINISHED
                 self.block_manager.deallocate(seq)
-                self.running.remove(seq)
+                if seq in self.running:
+                    self.running.remove(seq)

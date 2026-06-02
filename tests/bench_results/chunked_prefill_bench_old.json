@@ -1,0 +1,2471 @@
+{
+  "tiny_b512": {
+    "config": {
+      "long_count": 4,
+      "long_len": 300,
+      "short_count": 8,
+      "short_min": 40,
+      "short_max": 60,
+      "budget": 512
+    },
+    "summary": {
+      "total_out_tokens": 192,
+      "elapsed_sec": 0.7975,
+      "throughput_tok_s": 240.7,
+      "prefill_steps": 5,
+      "prefill_utilization_pct": 63.1,
+      "decode_steps": 19,
+      "chunked_seq_count": 0,
+      "avg_short_delay_steps": 8.5
+    },
+    "prefill_detail": [
+      [
+        {
+          "seq_id": 2,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 3,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 4,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 5,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 6,
+          "cached": 0,
+          "scheduled": 51,
+          "total": 51,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 7,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 8,
+          "cached": 0,
+          "scheduled": 54,
+          "total": 54,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 9,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 10,
+          "cached": 0,
+          "scheduled": 54,
+          "total": 54,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 11,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 12,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 13,
+          "cached": 0,
+          "scheduled": 40,
+          "total": 40,
+          "is_chunk": false
+        }
+      ]
+    ],
+    "short_decode_delay": {
+      "short_ids": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "delays": [
+        8,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        9
+      ],
+      "avg": 8.5
+    }
+  },
+  "tiny_b1024": {
+    "config": {
+      "long_count": 4,
+      "long_len": 300,
+      "short_count": 8,
+      "short_min": 40,
+      "short_max": 60,
+      "budget": 1024
+    },
+    "summary": {
+      "total_out_tokens": 192,
+      "elapsed_sec": 0.7093,
+      "throughput_tok_s": 270.7,
+      "prefill_steps": 2,
+      "prefill_utilization_pct": 78.9,
+      "decode_steps": 19,
+      "chunked_seq_count": 0,
+      "avg_short_delay_steps": 6.0
+    },
+    "prefill_detail": [
+      [
+        {
+          "seq_id": 2,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 3,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 4,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 5,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 6,
+          "cached": 0,
+          "scheduled": 51,
+          "total": 51,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 7,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 8,
+          "cached": 0,
+          "scheduled": 54,
+          "total": 54,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 9,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 10,
+          "cached": 0,
+          "scheduled": 54,
+          "total": 54,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 11,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 12,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 13,
+          "cached": 0,
+          "scheduled": 40,
+          "total": 40,
+          "is_chunk": false
+        }
+      ]
+    ],
+    "short_decode_delay": {
+      "short_ids": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "delays": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "avg": 6.0
+    }
+  },
+  "tiny_b2048": {
+    "config": {
+      "long_count": 4,
+      "long_len": 300,
+      "short_count": 8,
+      "short_min": 40,
+      "short_max": 60,
+      "budget": 2048
+    },
+    "summary": {
+      "total_out_tokens": 192,
+      "elapsed_sec": 0.7218,
+      "throughput_tok_s": 266.0,
+      "prefill_steps": 1,
+      "prefill_utilization_pct": 78.9,
+      "decode_steps": 19,
+      "chunked_seq_count": 0,
+      "avg_short_delay_steps": 5.0
+    },
+    "prefill_detail": [
+      [
+        {
+          "seq_id": 2,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 3,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 4,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 5,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 6,
+          "cached": 0,
+          "scheduled": 51,
+          "total": 51,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 7,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 8,
+          "cached": 0,
+          "scheduled": 54,
+          "total": 54,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 9,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 10,
+          "cached": 0,
+          "scheduled": 54,
+          "total": 54,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 11,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 12,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 13,
+          "cached": 0,
+          "scheduled": 40,
+          "total": 40,
+          "is_chunk": false
+        }
+      ]
+    ],
+    "short_decode_delay": {
+      "short_ids": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "delays": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "avg": 5.0
+    }
+  },
+  "medium_b512": {
+    "config": {
+      "long_count": 8,
+      "long_len": 300,
+      "short_count": 16,
+      "short_min": 40,
+      "short_max": 60,
+      "budget": 512
+    },
+    "summary": {
+      "total_out_tokens": 384,
+      "elapsed_sec": 1.0336,
+      "throughput_tok_s": 371.5,
+      "prefill_steps": 10,
+      "prefill_utilization_pct": 61.6,
+      "decode_steps": 19,
+      "chunked_seq_count": 0,
+      "avg_short_delay_steps": 12.9
+    },
+    "prefill_detail": [
+      [
+        {
+          "seq_id": 2,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 3,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 4,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 5,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 6,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 7,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 8,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 9,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 10,
+          "cached": 0,
+          "scheduled": 44,
+          "total": 44,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 11,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 12,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 13,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 14,
+          "cached": 0,
+          "scheduled": 42,
+          "total": 42,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 15,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 16,
+          "cached": 0,
+          "scheduled": 59,
+          "total": 59,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 17,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 18,
+          "cached": 0,
+          "scheduled": 43,
+          "total": 43,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 19,
+          "cached": 0,
+          "scheduled": 40,
+          "total": 40,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 20,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 21,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 22,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 23,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 24,
+          "cached": 0,
+          "scheduled": 55,
+          "total": 55,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 25,
+          "cached": 0,
+          "scheduled": 43,
+          "total": 43,
+          "is_chunk": false
+        }
+      ]
+    ],
+    "short_decode_delay": {
+      "short_ids": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "delays": [
+        12,
+        12,
+        12,
+        12,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        14,
+        14
+      ],
+      "avg": 12.9
+    }
+  },
+  "medium_b1024": {
+    "config": {
+      "long_count": 8,
+      "long_len": 300,
+      "short_count": 16,
+      "short_min": 40,
+      "short_max": 60,
+      "budget": 1024
+    },
+    "summary": {
+      "total_out_tokens": 384,
+      "elapsed_sec": 0.8099,
+      "throughput_tok_s": 474.1,
+      "prefill_steps": 4,
+      "prefill_utilization_pct": 77.0,
+      "decode_steps": 19,
+      "chunked_seq_count": 0,
+      "avg_short_delay_steps": 7.5
+    },
+    "prefill_detail": [
+      [
+        {
+          "seq_id": 2,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 3,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 4,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 5,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 6,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 7,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 8,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 9,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 10,
+          "cached": 0,
+          "scheduled": 44,
+          "total": 44,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 11,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 12,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 13,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 14,
+          "cached": 0,
+          "scheduled": 42,
+          "total": 42,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 15,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 16,
+          "cached": 0,
+          "scheduled": 59,
+          "total": 59,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 17,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 18,
+          "cached": 0,
+          "scheduled": 43,
+          "total": 43,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 19,
+          "cached": 0,
+          "scheduled": 40,
+          "total": 40,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 20,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 21,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 22,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 23,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 24,
+          "cached": 0,
+          "scheduled": 55,
+          "total": 55,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 25,
+          "cached": 0,
+          "scheduled": 43,
+          "total": 43,
+          "is_chunk": false
+        }
+      ]
+    ],
+    "short_decode_delay": {
+      "short_ids": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "delays": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "avg": 7.5
+    }
+  },
+  "medium_b2048": {
+    "config": {
+      "long_count": 8,
+      "long_len": 300,
+      "short_count": 16,
+      "short_min": 40,
+      "short_max": 60,
+      "budget": 2048
+    },
+    "summary": {
+      "total_out_tokens": 384,
+      "elapsed_sec": 0.7285,
+      "throughput_tok_s": 527.1,
+      "prefill_steps": 2,
+      "prefill_utilization_pct": 77.0,
+      "decode_steps": 19,
+      "chunked_seq_count": 0,
+      "avg_short_delay_steps": 6.0
+    },
+    "prefill_detail": [
+      [
+        {
+          "seq_id": 2,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 3,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 4,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 5,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 6,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 7,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 8,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 9,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 10,
+          "cached": 0,
+          "scheduled": 44,
+          "total": 44,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 11,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 12,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 13,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 14,
+          "cached": 0,
+          "scheduled": 42,
+          "total": 42,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 15,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 16,
+          "cached": 0,
+          "scheduled": 59,
+          "total": 59,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 17,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 18,
+          "cached": 0,
+          "scheduled": 43,
+          "total": 43,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 19,
+          "cached": 0,
+          "scheduled": 40,
+          "total": 40,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 20,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 21,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 22,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 23,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 24,
+          "cached": 0,
+          "scheduled": 55,
+          "total": 55,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 25,
+          "cached": 0,
+          "scheduled": 43,
+          "total": 43,
+          "is_chunk": false
+        }
+      ]
+    ],
+    "short_decode_delay": {
+      "short_ids": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "delays": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "avg": 6.0
+    }
+  },
+  "large_b512": {
+    "config": {
+      "long_count": 16,
+      "long_len": 300,
+      "short_count": 32,
+      "short_min": 40,
+      "short_max": 60,
+      "budget": 512
+    },
+    "summary": {
+      "total_out_tokens": 768,
+      "elapsed_sec": 1.2019,
+      "throughput_tok_s": 639.0,
+      "prefill_steps": 19,
+      "prefill_utilization_pct": 65.7,
+      "decode_steps": 19,
+      "chunked_seq_count": 0,
+      "avg_short_delay_steps": 21.7
+    },
+    "prefill_detail": [
+      [
+        {
+          "seq_id": 2,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 3,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 4,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 5,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 6,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 7,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 8,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 9,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 10,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 11,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 12,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 13,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 14,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 15,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 16,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 17,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 18,
+          "cached": 0,
+          "scheduled": 52,
+          "total": 52,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 19,
+          "cached": 0,
+          "scheduled": 40,
+          "total": 40,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 20,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 21,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 22,
+          "cached": 0,
+          "scheduled": 52,
+          "total": 52,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 23,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 24,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 25,
+          "cached": 0,
+          "scheduled": 58,
+          "total": 58,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 26,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 27,
+          "cached": 0,
+          "scheduled": 47,
+          "total": 47,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 28,
+          "cached": 0,
+          "scheduled": 42,
+          "total": 42,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 29,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 30,
+          "cached": 0,
+          "scheduled": 50,
+          "total": 50,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 31,
+          "cached": 0,
+          "scheduled": 42,
+          "total": 42,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 32,
+          "cached": 0,
+          "scheduled": 54,
+          "total": 54,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 33,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 34,
+          "cached": 0,
+          "scheduled": 46,
+          "total": 46,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 35,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 36,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 37,
+          "cached": 0,
+          "scheduled": 53,
+          "total": 53,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 38,
+          "cached": 0,
+          "scheduled": 50,
+          "total": 50,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 39,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 40,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 41,
+          "cached": 0,
+          "scheduled": 46,
+          "total": 46,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 42,
+          "cached": 0,
+          "scheduled": 46,
+          "total": 46,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 43,
+          "cached": 0,
+          "scheduled": 44,
+          "total": 44,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 44,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 45,
+          "cached": 0,
+          "scheduled": 60,
+          "total": 60,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 46,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 47,
+          "cached": 0,
+          "scheduled": 47,
+          "total": 47,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 48,
+          "cached": 0,
+          "scheduled": 58,
+          "total": 58,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 49,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        }
+      ]
+    ],
+    "short_decode_delay": {
+      "short_ids": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "delays": [
+        20,
+        20,
+        20,
+        20,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23
+      ],
+      "avg": 21.7
+    }
+  },
+  "large_b1024": {
+    "config": {
+      "long_count": 16,
+      "long_len": 300,
+      "short_count": 32,
+      "short_min": 40,
+      "short_max": 60,
+      "budget": 1024
+    },
+    "summary": {
+      "total_out_tokens": 768,
+      "elapsed_sec": 1.1211,
+      "throughput_tok_s": 685.1,
+      "prefill_steps": 7,
+      "prefill_utilization_pct": 89.2,
+      "decode_steps": 19,
+      "chunked_seq_count": 0,
+      "avg_short_delay_steps": 10.6
+    },
+    "prefill_detail": [
+      [
+        {
+          "seq_id": 2,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 3,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 4,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 5,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 6,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 7,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 8,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 9,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 10,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 11,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 12,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 13,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 14,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 15,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 16,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 17,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 18,
+          "cached": 0,
+          "scheduled": 52,
+          "total": 52,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 19,
+          "cached": 0,
+          "scheduled": 40,
+          "total": 40,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 20,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 21,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 22,
+          "cached": 0,
+          "scheduled": 52,
+          "total": 52,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 23,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 24,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 25,
+          "cached": 0,
+          "scheduled": 58,
+          "total": 58,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 26,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 27,
+          "cached": 0,
+          "scheduled": 47,
+          "total": 47,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 28,
+          "cached": 0,
+          "scheduled": 42,
+          "total": 42,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 29,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 30,
+          "cached": 0,
+          "scheduled": 50,
+          "total": 50,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 31,
+          "cached": 0,
+          "scheduled": 42,
+          "total": 42,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 32,
+          "cached": 0,
+          "scheduled": 54,
+          "total": 54,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 33,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 34,
+          "cached": 0,
+          "scheduled": 46,
+          "total": 46,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 35,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 36,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 37,
+          "cached": 0,
+          "scheduled": 53,
+          "total": 53,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 38,
+          "cached": 0,
+          "scheduled": 50,
+          "total": 50,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 39,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 40,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 41,
+          "cached": 0,
+          "scheduled": 46,
+          "total": 46,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 42,
+          "cached": 0,
+          "scheduled": 46,
+          "total": 46,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 43,
+          "cached": 0,
+          "scheduled": 44,
+          "total": 44,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 44,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 45,
+          "cached": 0,
+          "scheduled": 60,
+          "total": 60,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 46,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 47,
+          "cached": 0,
+          "scheduled": 47,
+          "total": 47,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 48,
+          "cached": 0,
+          "scheduled": 58,
+          "total": 58,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 49,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        }
+      ]
+    ],
+    "short_decode_delay": {
+      "short_ids": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "delays": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11
+      ],
+      "avg": 10.6
+    }
+  },
+  "large_b2048": {
+    "config": {
+      "long_count": 16,
+      "long_len": 300,
+      "short_count": 32,
+      "short_min": 40,
+      "short_max": 60,
+      "budget": 2048
+    },
+    "summary": {
+      "total_out_tokens": 768,
+      "elapsed_sec": 0.9266,
+      "throughput_tok_s": 828.8,
+      "prefill_steps": 4,
+      "prefill_utilization_pct": 78.0,
+      "decode_steps": 19,
+      "chunked_seq_count": 0,
+      "avg_short_delay_steps": 7.5
+    },
+    "prefill_detail": [
+      [
+        {
+          "seq_id": 2,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 3,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 4,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 5,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 6,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 7,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 8,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 9,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 10,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 11,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 12,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 13,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 14,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 15,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 16,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 17,
+          "cached": 0,
+          "scheduled": 300,
+          "total": 300,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 18,
+          "cached": 0,
+          "scheduled": 52,
+          "total": 52,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 19,
+          "cached": 0,
+          "scheduled": 40,
+          "total": 40,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 20,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 21,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 22,
+          "cached": 0,
+          "scheduled": 52,
+          "total": 52,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 23,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 24,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 25,
+          "cached": 0,
+          "scheduled": 58,
+          "total": 58,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 26,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 27,
+          "cached": 0,
+          "scheduled": 47,
+          "total": 47,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 28,
+          "cached": 0,
+          "scheduled": 42,
+          "total": 42,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 29,
+          "cached": 0,
+          "scheduled": 57,
+          "total": 57,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 30,
+          "cached": 0,
+          "scheduled": 50,
+          "total": 50,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 31,
+          "cached": 0,
+          "scheduled": 42,
+          "total": 42,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 32,
+          "cached": 0,
+          "scheduled": 54,
+          "total": 54,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 33,
+          "cached": 0,
+          "scheduled": 48,
+          "total": 48,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 34,
+          "cached": 0,
+          "scheduled": 46,
+          "total": 46,
+          "is_chunk": false
+        }
+      ],
+      [
+        {
+          "seq_id": 35,
+          "cached": 0,
+          "scheduled": 45,
+          "total": 45,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 36,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 37,
+          "cached": 0,
+          "scheduled": 53,
+          "total": 53,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 38,
+          "cached": 0,
+          "scheduled": 50,
+          "total": 50,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 39,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 40,
+          "cached": 0,
+          "scheduled": 41,
+          "total": 41,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 41,
+          "cached": 0,
+          "scheduled": 46,
+          "total": 46,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 42,
+          "cached": 0,
+          "scheduled": 46,
+          "total": 46,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 43,
+          "cached": 0,
+          "scheduled": 44,
+          "total": 44,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 44,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 45,
+          "cached": 0,
+          "scheduled": 60,
+          "total": 60,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 46,
+          "cached": 0,
+          "scheduled": 56,
+          "total": 56,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 47,
+          "cached": 0,
+          "scheduled": 47,
+          "total": 47,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 48,
+          "cached": 0,
+          "scheduled": 58,
+          "total": 58,
+          "is_chunk": false
+        },
+        {
+          "seq_id": 49,
+          "cached": 0,
+          "scheduled": 49,
+          "total": 49,
+          "is_chunk": false
+        }
+      ]
+    ],
+    "short_decode_delay": {
+      "short_ids": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "delays": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "avg": 7.5
+    }
+  }
+}
