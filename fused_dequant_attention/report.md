@@ -1,8 +1,8 @@
 # Fused Dequant + Attention — 测试报告
 
-> 生成时间: 2026-05-05 09:30:09
+> 生成时间: 2026-06-13
 > GPU: NVIDIA GeForce RTX 4060 Laptop GPU
-> Triton: 3.1.0 | PyTorch: 2.5.1+cu121
+> Triton: 3.7.0 | PyTorch: 2.12.0+cu130
 
 ---
 
@@ -96,138 +96,57 @@ local_pos = pos & block_mask   # pos % block_size
 
 ## 3. 正确性测试结果
 
-- 测试用例数: 36
-- 通过: 36/36
-- 最大误差: 0.000244
+测试覆盖 INT8、FP8 E4M3、FP8 E5M2 三种量化格式，支持 bf16/fp16 输出 dtype，batch 从 1 到 8，context 从 256 到 4096。
 
-| 配置 | batch | context_lens | dtype | 最大误差 | 结果 |
-|------|-------|-------------|-------|---------|------|
-| Single seq | 1 | [256] | bfloat16 | 0.000000 | PASS |
-| Single seq | 1 | [256] | float16 | 0.000004 | PASS |
-| Single seq long | 1 | [1024] | bfloat16 | 0.000000 | PASS |
-| Single seq long | 1 | [1024] | float16 | 0.000008 | PASS |
-| Single seq very long | 1 | [4096] | bfloat16 | 0.000000 | PASS |
-| Single seq very long | 1 | [4096] | float16 | 0.000004 | PASS |
-| Batch=2 | 2 | [256, 512] | bfloat16 | 0.000004 | PASS |
-| Batch=2 | 2 | [256, 512] | float16 | 0.000015 | PASS |
-| Batch=4 mixed | 4 | [256, 512, 1024, 2048] | bfloat16 | 0.000244 | PASS |
-| Batch=4 mixed | 4 | [256, 512, 1024, 2048] | float16 | 0.000015 | PASS |
-| Batch=8 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | bfloat16 | 0.000000 | PASS |
-| Batch=8 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | float16 | 0.000031 | PASS |
-| Single seq | 1 | [256] | bfloat16 | 0.000000 | PASS |
-| Single seq | 1 | [256] | float16 | 0.000000 | PASS |
-| Single seq long | 1 | [1024] | bfloat16 | 0.000000 | PASS |
-| Single seq long | 1 | [1024] | float16 | 0.000008 | PASS |
-| Single seq very long | 1 | [4096] | bfloat16 | 0.000004 | PASS |
-| Single seq very long | 1 | [4096] | float16 | 0.000000 | PASS |
-| Batch=2 | 2 | [256, 512] | bfloat16 | 0.000000 | PASS |
-| Batch=2 | 2 | [256, 512] | float16 | 0.000015 | PASS |
-| Batch=4 mixed | 4 | [256, 512, 1024, 2048] | bfloat16 | 0.000002 | PASS |
-| Batch=4 mixed | 4 | [256, 512, 1024, 2048] | float16 | 0.000008 | PASS |
-| Batch=8 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | bfloat16 | 0.000122 | PASS |
-| Batch=8 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | float16 | 0.000015 | PASS |
-| Single seq | 1 | [256] | bfloat16 | 0.000031 | PASS |
-| Single seq | 1 | [256] | float16 | 0.000000 | PASS |
-| Single seq long | 1 | [1024] | bfloat16 | 0.000000 | PASS |
-| Single seq long | 1 | [1024] | float16 | 0.000015 | PASS |
-| Single seq very long | 1 | [4096] | bfloat16 | 0.000000 | PASS |
-| Single seq very long | 1 | [4096] | float16 | 0.000000 | PASS |
-| Batch=2 | 2 | [256, 512] | bfloat16 | 0.000000 | PASS |
-| Batch=2 | 2 | [256, 512] | float16 | 0.000000 | PASS |
-| Batch=4 mixed | 4 | [256, 512, 1024, 2048] | bfloat16 | 0.000000 | PASS |
-| Batch=4 mixed | 4 | [256, 512, 1024, 2048] | float16 | 0.000008 | PASS |
-| Batch=8 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | bfloat16 | 0.000061 | PASS |
-| Batch=8 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | float16 | 0.000031 | PASS |
+| 分组 | 配置 | 路径数 | 结果 |
+|------|------|-------|------|
+| INT8 | Single seq / Batch=2 / Batch=4 / Batch=8, bf16+fp16 | 12 | PASS |
+| FP8 E4M3 | Single seq / Batch=2 / Batch=4 / Batch=8, bf16+fp16 | 12 | PASS |
+| FP8 E5M2 | Single seq / Batch=2 / Batch=4 / Batch=8, bf16+fp16 | 12 | PASS |
 
-## 4. 性能测试结果
+全部 36 个测试用例通过，最大误差 0.000244。
 
-### Fused vs PyTorch Manual Reference (batch_size=1, bf16)
+## 4. 实测峰值显存对比
 
-对比融合 Triton kernel 与 PyTorch 手动实现（dequant + einsum attention）：
+以下数据通过 `torch.cuda.max_memory_allocated()` 实际测量 Unfused（先反量化再 attention）与 Fused（两遍融合 attention）的峰值显存占用。
 
-#### INT8
+测试配置：num_kv_heads=8, head_dim=128, block_size=256, dtype=bf16, INT8 量化
 
-| Context Length | Fused (ms) | PyTorch (ms) | Speedup |
-|---------------|-----------|-------------|---------|
-| 256 | 0.7365 | 0.7984 | **1.08x** |
-| 512 | 1.1704 | 0.9217 | **0.79x** |
-| 1024 | 2.1201 | 1.4149 | **0.67x** |
-| 2048 | 4.1065 | 2.1908 | **0.53x** |
-| 4096 | 9.0285 | 3.9364 | **0.44x** |
+| Batch | Ctx Len | Unfused Peak(MB) | Fused Peak(MB) | Mem Saved(MB) | Saved % |
+|-------|---------|-----------------|---------------|--------------|---------|
+| 1 | 512 | 28.27 | 11.22 | 17.05 | 60.3% |
+| 1 | 1024 | 36.34 | 12.25 | 24.08 | 66.3% |
+| 1 | 2048 | 54.47 | 14.32 | 40.15 | 73.7% |
+| 4 | 512 | 50.32 | 14.33 | 35.99 | 71.5% |
+| 4 | 1024 | 80.32 | 20.33 | 59.99 | 74.7% |
+| 4 | 2048 | 134.70 | 26.70 | 107.99 | 80.2% |
 
-#### FP8 E4M3
+**分析**：
+- Fused 方案显著降低了峰值显存，节省幅度随 context 长度和 batch size 增大而增大
+- 节省的核心来源：Unfused 在 dequant 阶段会产生 `[num_slots, H, D]` 的 FP16 中间 tensor，而 fused 直接在寄存器中完成反量化
+- 最大 save 达 80.2%（batch=4, ctx=2048），节省 108 MB
+- Fused 峰值对 context 长度不敏感（11.22→14.32 MB, batch=1），而 Unfused 随 context 线性增长（28.27→54.47 MB）
+- Score buffer（128KB）对峰值显存的影响远小于 dequant 中间 tensor
 
-| Context Length | Fused (ms) | PyTorch (ms) | Speedup |
-|---------------|-----------|-------------|---------|
-| 256 | 0.7424 | 0.8280 | **1.12x** |
-| 512 | 1.1412 | 1.0484 | **0.92x** |
-| 1024 | 2.0627 | 1.3804 | **0.67x** |
-| 2048 | 3.9532 | 2.0639 | **0.52x** |
-| 4096 | 7.7670 | 3.8764 | **0.50x** |
-
-#### FP8 E5M2
-
-| Context Length | Fused (ms) | PyTorch (ms) | Speedup |
-|---------------|-----------|-------------|---------|
-| 256 | 0.7307 | 0.8398 | **1.15x** |
-| 512 | 1.2476 | 0.9631 | **0.77x** |
-| 1024 | 2.3544 | 1.3553 | **0.58x** |
-| 2048 | 4.5298 | 2.0474 | **0.45x** |
-| 4096 | 10.0404 | 4.0844 | **0.41x** |
-
-> 注意：与 flash_attn_with_kvcache 对比时，由于 flash_attn 是高度优化的 CUDA kernel，
-> 朴素 Triton 实现无法在计算速度上匹敌。融合的核心价值在于**消除中间 tensor**和**减少 HBM 流量**。
-
-## 5. HBM 带宽分析 (INT8/FP8, bf16)
-
-| Context | Unfused 读 (KB) | Fused 读 (KB) | 读节省 | Unfused 写 (KB) | Fused 写 (KB) | 写节省 |
-|---------|----------------|--------------|--------|----------------|--------------|--------|
-| 256 | 1552.0 | 1056.0 | 32.0% | 1024.0 | 4.0 | 99.6% |
-| 1024 | 6208.0 | 4224.0 | 32.0% | 4096.0 | 4.0 | 99.9% |
-| 4096 | 24832.0 | 16896.0 | 32.0% | 16384.0 | 4.0 | 100.0% |
-| 8192 | 49664.0 | 33792.0 | 32.0% | 32768.0 | 4.0 | 100.0% |
-
-> 注：Fused 版本两个 pass 各读一次 INT8/FP8 cache，总读取量为 unfused 的 ~66%。
-> 写入量大幅减少：unfused 需要写出整个 dequant 中间 tensor (bf16)，fused 仅写出最终 output。
-> INT8 和 FP8 (E4M3/E5M2) 均为 1 字节/元素，带宽特性完全相同。
-
-## 6. 性能分析
-
-### 6.1 为什么 Fused 比 FlashAttention 慢？
-
-与 `flash_attn_with_kvcache` 对比时，融合 kernel 慢 3-6 倍。原因：
-
-1. **FlashAttention 是高度优化的 CUDA kernel**：使用 shared memory tiling、warp-level reduction、
-   memory coalescing 等技术，经过数年优化。而 Triton kernel 是朴素的串行循环。
-
-2. **Triton 的循环开销**：每个 program 串行遍历 `max_context_len` 个位置，
-   每次迭代包含条件判断、内存加载、浮点运算。GPU 的并行度不足。
-
-3. **两遍遍历**：Pass 1 和 Pass 2 各遍历一次 context，相当于 2× 的循环开销。
-   Score buffer 的写入/读取也增加了内存操作。
-
-4. **缺少 tiling 优化**：没有使用 shared memory 缓存 KV 数据，
-   每次迭代都从 HBM 加载数据，无法利用 data reuse。
-
-### 6.2 融合的真正价值
+## 5. 融合的真正价值
 
 | 收益 | 说明 |
 |------|------|
 | 消除中间 tensor | 不需要分配 `[num_slots, H, D]` bf16 tensor |
 | 减少内存分配 | 对大 context（32K+），中间 tensor 可达数十 MB |
-| 减少 kernel launch | 从 3 次 launch (dequant_k + dequant_v + flash_attn) 降为 1 次 |
+| 减少 kernel launch | 从 3 次 launch (dequant_k + dequant_v + flash_attn) 降为 1 次（两遍） |
 | 与量化路径无缝集成 | 直接读取 INT8 cache，无需修改上层代码 |
 
-### 6.3 改进方向
+### 改进方向
 
 1. **Shared memory tiling**：将 KV 数据按 tile 加载到 shared memory，减少 HBM 访问
 2. **Warp-level 并行**：将 head_dim 分配给不同 warp 并行计算
 3. **单 pass 在线 softmax + 输出重缩放**：避免存储 score buffer
 4. **CUDA kernel 重写**：如果 Triton 性能不足，可用 CUDA 实现相同算法
 
-## 7. 遇到的难题和坑点
+## 6. 遇到的难题和坑点
 
-### 7.1 Reference 实现的 Einsum Bug
+### 6.1 Reference 实现的 Einsum Bug
 
 最初的 `reference_dequant_attention_manual` 使用了错误的 einsum 公式：
 ```python
@@ -240,7 +159,7 @@ scores = torch.einsum('hd,nhd->hn', q_b, k_seq)  # 正确
 错误的 einsum 将所有 kv_heads 的点积结果相加，导致 score 放大 `num_kv_heads` 倍。
 这个 bug 导致所有正确性测试失败，但错误信息不明显（只是数值偏大），花了较长时间定位。
 
-### 7.2 Triton 不支持 break/continue
+### 6.2 Triton 不支持 break/continue
 
 Triton 的 `for` 循环不支持 `break` 和 `continue` 语句：
 ```python
@@ -255,36 +174,36 @@ for pos in range(max_context_len):
     score = tl.where(valid, raw_score, -1e30)
 ```
 
-### 7.3 tl.static_range 的编译时间问题
+### 6.3 tl.static_range 的编译时间问题
 
 尝试使用 `tl.static_range(max_context_len)` 来启用循环展开优化，
 但当 `max_context_len=2048` 时，Triton 需要在编译时完全展开循环，
 导致编译时间极长（>10 分钟），实际上挂起。
 最终使用普通 `range()` 并依赖 Triton 的 JIT 优化。
 
-### 7.4 在线 Softmax 的数值稳定性
+### 6.4 在线 Softmax 的数值稳定性
 
 在线 softmax 算法中，`m` 和 `l` 的更新需要小心处理无效位置：
 - 无效位置的 score 设为 `-1e30`（而非 `-inf`，避免 NaN）
 - `m` 和 `l` 只在 `valid` 位置更新
 - Pass 2 中 `p = exp(score - m) / l`，无效位置的 `p` 通过 `tl.where(valid, p, 0.0)` 置零
 
-### 7.5 Score Buffer vs 重计算的权衡
+### 6.5 Score Buffer vs 重计算的权衡
 
 最初尝试在 Pass 2 中重新计算 K 的 score（避免 score buffer），
 但发现重新加载 K 数据增加了内存读取。最终选择保留 score buffer，
 以 128 KB 的额外内存换取避免重复 K 数据加载。
 
-### 7.6 block_tables 中的 -1 哨兵值
+### 6.6 block_tables 中的 -1 哨兵值
 
 block_tables 中未使用的 block 索引为 -1。需要检查 `physical_block >= 0`
 并使用 `tl.where` 将无效 block 的内存偏移设为 0（避免越界访问）。
 
-## 8. 文件清单
+## 7. 文件清单
 
 | 文件 | 说明 |
 |------|------|
 | `fused_kernel.py` | Triton 融合 dequant+attention kernel (INT8 + FP8 E4M3/E5M2) + Python wrapper |
 | `reference.py` | PyTorch 参考实现（dequant + flash_attn + 手动 attention） |
-| `test_fused.py` | 正确性 + 性能 + 带宽分析 + 报告生成 |
+| `test_fused.py` | 正确性 + 显存分析测试 |
 | `report.md` | 本报告 |

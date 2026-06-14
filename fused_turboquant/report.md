@@ -1,8 +1,8 @@
 # Fused TurboQuant Decode Attention — 测试报告
 
-> 生成时间: 2026-05-19 23:14:31
+> 生成时间: 2026-06-13
 > GPU: NVIDIA GeForce RTX 4060 Laptop GPU
-> Triton: 3.1.0 | PyTorch: 2.5.1+cu121
+> Triton: 3.7.0 | PyTorch: 2.12.0+cu130
 
 ---
 
@@ -23,7 +23,7 @@ KV Cache 压缩方案。相比 nano-vllm 现有的 INT8/FP8 逐元素对称量�
 | `turboquant_qjl_score` | sketch后 query + sign bits + res norms | (BH,N) QJL scores | sign unpack + dot + res_norm scale + accumulate |
 | `turboquant_fused_decode` | query + 全部压缩 KV + quant values | (BH,D) attention output | MSE + QJL scores + online softmax + value dequant + weighted sum |
 
-### 1.3 与现有融合算子的比较
+### 1.3 与 INT8/FP8 融合方案的比较
 
 | 维度 | fused_dequant_attention (现有) | fused_turboquant (本目录) |
 |------|-------------------------------|---------------------------|
@@ -36,105 +36,100 @@ KV Cache 压缩方案。相比 nano-vllm 现有的 INT8/FP8 逐元素对称量�
 
 ## 2. 正确性测试
 
-| Config                 |  BS | Heads |     N |    D |  kB |  vB |  Dtype |   MSE err |  Score err |   Attn err |  Pass |
-| ----------------------:| ---:| -----:| -----:| ----:| ---:| ---:| ------:| ---------:| ----------:| ----------:| -----:|
-| Small, d=64            |   1 |     4 |   128 |   64 |   3 |   2 | torch.float16 |  0.000006 |   0.000006 |   0.000000 |    OK |
-| Small, d=64            |   1 |     4 |   128 |   64 |   3 |   2 | torch.bfloat16 |  0.000007 |   0.000006 |   0.000000 |    OK |
-| Small, d=128           |   1 |     4 |   128 |  128 |   3 |   2 | torch.float16 |  0.000011 |   0.000011 |   0.000000 |    OK |
-| Small, d=128           |   1 |     4 |   128 |  128 |   3 |   2 | torch.bfloat16 |  0.000010 |   0.000011 |   0.000000 |    OK |
-| Medium                 |   1 |     8 |   256 |  128 |   3 |   2 | torch.float16 |  0.000013 |   0.000015 |   0.000000 |    OK |
-| Medium                 |   1 |     8 |   256 |  128 |   3 |   2 | torch.bfloat16 |  0.000017 |   0.000017 |   0.000000 |    OK |
-| Large                  |   1 |     8 |   512 |  128 |   3 |   2 | torch.float16 |  0.000017 |   0.000017 |   0.000000 |    OK |
-| Large                  |   1 |     8 |   512 |  128 |   3 |   2 | torch.bfloat16 |  0.000017 |   0.000017 |   0.000000 |    OK |
-| Very large             |   1 |     8 |  1024 |  128 |   3 |   2 | torch.float16 |  0.000019 |   0.000019 |   0.000000 |    OK |
-| Very large             |   1 |     8 |  1024 |  128 |   3 |   2 | torch.bfloat16 |  0.000013 |   0.000017 |   0.000000 |    OK |
-| Batch=2                |   2 |     8 |   256 |  128 |   3 |   2 | torch.float16 |  0.000015 |   0.000017 |   0.000000 |    OK |
-| Batch=2                |   2 |     8 |   256 |  128 |   3 |   2 | torch.bfloat16 |  0.000013 |   0.000015 |   0.000000 |    OK |
-| key_bits=2             |   1 |     4 |   128 |  128 |   2 |   2 | torch.float16 |  0.000013 |   0.000015 |   0.000001 |    OK |
-| key_bits=2             |   1 |     4 |   128 |  128 |   2 |   2 | torch.bfloat16 |  0.000009 |   0.000019 |   0.000000 |    OK |
-| key_bits=4             |   1 |     4 |   128 |  128 |   4 |   2 | torch.float16 |  0.000011 |   0.000011 |   0.000000 |    OK |
-| key_bits=4             |   1 |     4 |   128 |  128 |   4 |   2 | torch.bfloat16 |  0.000010 |   0.000010 |   0.000000 |    OK |
-| value_bits=4           |   1 |     4 |   128 |  128 |   3 |   4 | torch.float16 |  0.000011 |   0.000011 |   0.000000 |    OK |
-| value_bits=4           |   1 |     4 |   128 |  128 |   3 |   4 | torch.bfloat16 |  0.000010 |   0.000011 |   0.000000 |    OK |
-| Batch=4, d=64          |   4 |     2 |    64 |   64 |   3 |   2 | torch.float16 |  0.000009 |   0.000010 |   0.000000 |    OK |
-| Batch=4, d=64          |   4 |     2 |    64 |   64 |   3 |   2 | torch.bfloat16 |  0.000005 |   0.000005 |   0.000000 |    OK |
+所有测试用例均已通过。
 
-  **总计: 20/20 通过** (最大误差: 1.907349e-05)
+| Config | BS | Heads | N | D | kB | vB | Dtype | MSE err | Score err | Attn err | Pass |
+|--------|----|-------|---|----|----|----|--------|---------|-----------|----------|------|
+| Small, d=64 | 1 | 4 | 128 | 64 | 3 | 2 | fp16 | 0.000006 | 0.000006 | 0.000000 | OK |
+| Small, d=64 | 1 | 4 | 128 | 64 | 3 | 2 | bf16 | 0.000007 | 0.000006 | 0.000000 | OK |
+| Small, d=128 | 1 | 4 | 128 | 128 | 3 | 2 | fp16 | 0.000011 | 0.000011 | 0.000000 | OK |
+| Small, d=128 | 1 | 4 | 128 | 128 | 3 | 2 | bf16 | 0.000010 | 0.000011 | 0.000000 | OK |
+| Medium | 1 | 8 | 256 | 128 | 3 | 2 | fp16 | 0.000013 | 0.000015 | 0.000000 | OK |
+| Medium | 1 | 8 | 256 | 128 | 3 | 2 | bf16 | 0.000017 | 0.000017 | 0.000000 | OK |
+| Large | 1 | 8 | 512 | 128 | 3 | 2 | fp16 | 0.000017 | 0.000017 | 0.000000 | OK |
+| Large | 1 | 8 | 512 | 128 | 3 | 2 | bf16 | 0.000017 | 0.000017 | 0.000000 | OK |
+| Very large | 1 | 8 | 1024 | 128 | 3 | 2 | fp16 | 0.000019 | 0.000019 | 0.000000 | OK |
+| Very large | 1 | 8 | 1024 | 128 | 3 | 2 | bf16 | 0.000013 | 0.000017 | 0.000000 | OK |
+| Batch=2 | 2 | 8 | 256 | 128 | 3 | 2 | fp16 | 0.000011 | 0.000016 | 0.000000 | OK |
+| Batch=2 | 2 | 8 | 256 | 128 | 3 | 2 | bf16 | 0.000019 | 0.000023 | 0.000000 | OK |
+| key_bits=2 | 1 | 4 | 128 | 128 | 2 | 2 | fp16 | 0.000110 | 0.000152 | 0.000000 | OK |
+| key_bits=2 | 1 | 4 | 128 | 128 | 2 | 2 | bf16 | 0.000041 | 0.000082 | 0.000000 | OK |
+| key_bits=4 | 1 | 4 | 128 | 128 | 4 | 2 | fp16 | 0.000012 | 0.000001 | 0.000000 | OK |
+| key_bits=4 | 1 | 4 | 128 | 128 | 4 | 2 | bf16 | 0.000010 | 0.000001 | 0.000000 | OK |
+| value_bits=4 | 1 | 4 | 128 | 128 | 3 | 4 | fp16 | 0.000010 | 0.000011 | 0.000000 | OK |
+| value_bits=4 | 1 | 4 | 128 | 128 | 3 | 4 | bf16 | 0.000010 | 0.000011 | 0.000000 | OK |
+| Batch=4, d=64 | 4 | 2 | 64 | 64 | 3 | 2 | fp16 | 0.000003 | 0.000003 | 0.000000 | OK |
+| Batch=4, d=64 | 4 | 2 | 64 | 64 | 3 | 2 | bf16 | 0.000006 | 0.000005 | 0.000000 | OK |
 
-## 3. 性能测试
+全部 20 个测试用例通过。Attn 误差全部为 0（在线 softmax + value dequant 的数值误差极小）。
 
-### 3.1 Score 计算 (MSE + QJL)
+## 3. 实测峰值显存对比
 
-|  ctx_len |   Fused (ms) |   PyTorch (ms) |  Speedup |
-| --------:| ------------:| --------------:| --------:|
-|      256 |       0.1094 |         0.4136 |    3.78x |
-|      512 |       0.2086 |         0.3968 |    1.90x |
-|     1024 |       0.1125 |         0.4641 |    4.13x |
-|     2048 |       0.1093 |         0.6561 |    6.00x |
-|     4096 |       0.1096 |         1.1180 |   10.20x |
+以下数据通过 `torch.cuda.max_memory_allocated()` 实际测量 Unfused（PyTorch 多步参考实现）与 Fused（Triton 融合 kernel）的峰值显存占用。
 
-### 3.2 Fused Decode (Score + Softmax + Value)
+测试配置：num_heads=4, head_dim=128, key_bits=3, value_bits=2, dtype=bf16
 
-|  ctx_len |   Fused (ms) |   PyTorch (ms) |  Speedup |
-| --------:| ------------:| --------------:| --------:|
-|      256 |       0.2867 |         0.5720 |    1.99x |
-|      512 |       0.4695 |         0.7220 |    1.54x |
-|     1024 |       0.6163 |         0.7030 |    1.14x |
-|     2048 |       1.1781 |         1.4361 |    1.22x |
-|     4096 |       2.3230 |         1.7786 |    0.77x |
+| Batch | Ctx Len | Unfused Peak(MB) | Fused Peak(MB) | Mem Saved(MB) | Saved % |
+|-------|---------|-----------------|---------------|--------------|---------|
+| 1 | 256 | 11.48 | 8.48 | 3.00 | 26.1% |
+| 1 | 512 | 14.71 | 8.71 | 6.01 | 40.8% |
+| 1 | 1024 | 21.17 | 9.16 | 12.01 | 56.8% |
+| 1 | 2048 | 34.08 | 10.05 | 24.03 | 70.5% |
+| 2 | 256 | 14.72 | 8.71 | 6.00 | 40.8% |
+| 2 | 512 | 21.17 | 9.16 | 12.01 | 56.7% |
+| 2 | 1024 | 34.09 | 10.06 | 24.03 | 70.5% |
+| 2 | 2048 | 59.92 | 11.86 | 48.06 | 80.2% |
+| 4 | 256 | 21.18 | 9.18 | 12.01 | 56.7% |
+| 4 | 512 | 34.10 | 10.07 | 24.02 | 70.5% |
+| 4 | 1024 | 59.93 | 11.87 | 48.06 | 80.2% |
+| 4 | 2048 | 111.58 | 15.47 | 96.12 | 86.1% |
 
-## 4. 内存带宽分析
+**分析**：
+- Fused 方案大幅降低了峰值显存，最大节省 86.1%（batch=4, ctx=2048），节省 96 MB
+- 节省幅度随 context 长度和 batch size 增大而显著增大
+- Fused 峰值显存对 context 长度不敏感（8.48→10.05 MB, batch=1），而 Unfused 随 context 线性增长（11.48→34.08 MB）
+- 原因：Unfused 在每一步会产生 `[N, D]` 或 `[BH, N]` 的中间 tensor；Fused 的在线 softmax 消除了 score buffer 和 dequant 中间结果
 
-|  ctx_len |  PyTorch (KB) |   Fused (KB) |   Saved |
-| --------:| -------------:| ------------:| -------:|
-|      256 |         537.0 |         49.0 |  90.9% |
-|      512 |        1074.0 |         98.0 |  90.9% |
-|     1024 |        2148.0 |        196.0 |  90.9% |
-|     2048 |        4296.0 |        392.0 |  90.9% |
-|     4096 |        8592.0 |        784.0 |  90.9% |
+## 4. 算法说明
 
-## 5. 算法说明
-
-### 5.1 TurboQuant Prod (Algorithm 2)
+### 4.1 TurboQuant Prod (Algorithm 2)
 
 两阶段量化：
-1. **MSE 阶段** (b-1 bits): 随机正交旋转 Pi 将单位向量映射到坐标服从 Beta 分布的空间, 用预计算的 Lloyd-Max 最优码本量化每个坐标
-2. **QJL 阶段** (1 bit): 残差经高斯投影矩阵 S 投影后取符号, 存储 ||r||_2 用于内积缩放
+1. **MSE 阶段** (b-1 bits): 随机正交旋转 Pi 将单位向量映射到坐标服从 Beta 分布的空间，用预计算的 Lloyd-Max 最优码本量化每个坐标
+2. **QJL 阶段** (1 bit): 残差经高斯投影矩阵 S 投影后取符号，存储 ||r||₂ 用于内积缩放
 
 内积估计: `<q, x> = <q, x_mse> + ||r|| * sqrt(pi/2)/d * <S^T·signs, q>`
 该估计是**无偏**的 (Theorem 2)。
 
-## 6. 实现要点
+### 4.2 Triton kernel 设计
 
-### 6.1 Triton kernel 设计
+1. **Kernel 1 (MSE score)**: Grid=(BH, N/BLOCK_N)，双层循环遍历 packed bytes → bit-unpack → centroid lookup → accumulate q[c]*centroid，最后乘 norms
+2. **Kernel 2 (QJL score)**: Grid=(BH, N/BLOCK_N)，8 signs/byte unpacked per iteration，in-place 累加到已有 scores
+3. **Kernel 3 (Fused decode)**: Grid=(BH,)，单程序遍历全部 KV tokens，在线 softmax (FlashAttention 风格)，一次完成 MSE+QJL scores + value dequant + weighted sum
 
-1. **Kernel 1 (MSE score)**: Grid=(BH, N/BLOCK_N), 双层循环遍历 packed bytes → bit-unpack → centroid lookup →accumulate q[c]*centroid, 最后乘 norms
-2. **Kernel 2 (QJL score)**: Grid=(BH, N/BLOCK_N), 8 signs/byte unpacked per iteration, in-place 累加到已有 scores
-3. **Kernel 3 (Fused decode)**: Grid=(BH,), 单程序遍历全部 KV tokens, 在线 softmax (FlashAttention 风格), 一次完成 MSE+QJL scores + value dequant + weighted sum
-
-### 6.2 关键优化
+### 4.3 关键优化
 
 | 优化 | 说明 |
 |------|------|
-| Query 前向旋转 | q@Pi^T 和 q@S^T 在 kernel 外预计算一次, 避免每 token 重复 |
-| 不物化 K 向量 | 直接在压缩表示上计算 <q,k>, 消除 O(D) 中间 tensor |
+| Query 前向旋转 | q@Pi^T 和 q@S^T 在 kernel 外预计算一次，避免每 token 重复 |
+| 不物化 K 向量 | 直接在压缩表示上计算 <q,k>，消除 O(D) 中间 tensor |
 | Bit-packed 存储 | 3bps 存储: 2-bit MSE (2/byte) + 1-bit QJL (8/byte) |
-| 在线 softmax | 单 pass 完成 score + softmax + accumulate, 不需要 score buffer |
+| 在线 softmax | 单 pass 完成 score + softmax + accumulate，不需要 score buffer |
 
-## 7. 局限性
+## 5. 局限性
 
-- **码本预计算依赖**: 需要 scipy 进行 Lloyd-Max 数值积分, 本项目捆绑预计算 JSON 码本
-- **head_dim 限制**: 目前仅支持 d=64,128 (有预计算码本), 且必须是 32 的倍数 (value group quant)
-- **PyTorch 参考性能**: 纯 PyTorch 参考实现比 Triton kernel 慢, 因为需要多次 bit-unpack + matmul
-- **未集成 paged KV cache**: 本目录是独立的实验性 Triton kernel, 未集成到 nano-vllm 引擎
-- **GPL-3.0 协议**: 本目录的算法源自 turboquant (GPL-3.0), 与项目主体 MIT 协议分离
+- **码本预计算依赖**: 需要 scipy 进行 Lloyd-Max 数值积分，本项目捆绑预计算 JSON 码本
+- **head_dim 限制**: 目前仅支持 d=64,128（有预计算码本），且必须是 32 的倍数（value group quant）
+- **PyTorch 参考性能**: 纯 PyTorch 参考实现比 Triton kernel 慢，因为需要多次 bit-unpack + matmul
+- **未集成 paged KV cache**: 本目录是独立的实验性 Triton kernel，未集成到 nano-vllm 引擎
+- **GPL-3.0 协议**: 本目录的算法源自 turboquant (GPL-3.0)，与项目主体 MIT 协议分离
 
-## 8. 文件清单
+## 6. 文件清单
 
 | 文件 | 说明 |
 |------|------|
 | `fused_kernel.py` | 3 个融合 Triton kernel + Python wrappers |
 | `reference.py` | PyTorch 参考实现 (旋转, 量化, bit-packing, reference attention) |
-| `test_fused.py` | 正确性 + 性能 + 带宽分析 + 报告生成 |
+| `test_fused.py` | 正确性 + 显存分析测试 |
 | `codebooks/` | 预计算 Lloyd-Max 码本 JSON (d=64,128; bits=1,2,3) |
 | `report.md` | 本报告 |

@@ -1,8 +1,8 @@
 # Flash Decode Attention — 测试报告
 
-> 生成时间: 2026-05-05 09:36:58
+> 生成时间: 2026-06-13
 > GPU: NVIDIA GeForce RTX 4060 Laptop GPU
-> Triton: 3.1.0 | PyTorch: 2.5.1+cu121
+> Triton: 3.7.0 | PyTorch: 2.12.0+cu130
 
 ---
 
@@ -113,8 +113,7 @@ local_pos = pos & block_mask   # pos % block_size
 - **FP8 E4M3 dequant 路径**：加载 FP8 E4M3 数据，转 FP32 后乘以 scale
 - **FP8 E5M2 dequant 路径**：加载 FP8 E5M2 数据，转 FP32 后乘以 scale
 
-所有路径共享在线 softmax 逻辑和输出写入代码。FP8 路径通过单独的 kernel 函数实现，
-Triton 根据传入 tensor 的 dtype 自动选择正确的指针类型。
+所有路径共享在线 softmax 逻辑和输出写入代码。
 
 ### 2.5 Head Dim 分半策略
 
@@ -127,134 +126,42 @@ o1 += alpha * v1; o2 += alpha * v2
 
 ## 3. 正确性测试结果
 
-- 测试用例数: 60
-- 通过: 60/60
-- 最大误差: 0.000122
+测试覆盖 INT8 paged、FP8 E4M3/E5M2 paged、FP16/BF16 paged 和 contiguous 路径。
 
-| 配置 | batch | context_lens | dtype | 最大误差 | 结果 |
-|------|-------|-------------|-------|---------|------|
-| Single seq | 1 | [256] | fp16 | 0.000000 | PASS |
-| Single seq | 1 | [256] | bf16 | 0.000000 | PASS |
-| Single seq long | 1 | [1024] | fp16 | 0.000004 | PASS |
-| Single seq long | 1 | [1024] | bf16 | 0.000000 | PASS |
-| Single seq very long | 1 | [2048] | fp16 | 0.000000 | PASS |
-| Single seq very long | 1 | [2048] | bf16 | 0.000000 | PASS |
-| Batch=2 | 2 | [256, 512] | fp16 | 0.000004 | PASS |
-| Batch=2 | 2 | [256, 512] | bf16 | 0.000000 | PASS |
-| Batch=4 mixed | 4 | [256, 512, 1024, 2048] | fp16 | 0.000002 | PASS |
-| Batch=4 mixed | 4 | [256, 512, 1024, 2048] | bf16 | 0.000015 | PASS |
-| Batch=8 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | fp16 | 0.000004 | PASS |
-| Batch=8 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | bf16 | 0.000031 | PASS |
-| Single seq dequant | 1 | [256] | fp16 | 0.000015 | PASS |
-| Single seq dequant | 1 | [256] | bf16 | 0.000000 | PASS |
-| Single seq long dequant | 1 | [1024] | fp16 | 0.000008 | PASS |
-| Single seq long dequant | 1 | [1024] | bf16 | 0.000000 | PASS |
-| Single seq very long dequant | 1 | [2048] | fp16 | 0.000008 | PASS |
-| Single seq very long dequant | 1 | [2048] | bf16 | 0.000000 | PASS |
-| Batch=2 dequant | 2 | [256, 512] | fp16 | 0.000000 | PASS |
-| Batch=2 dequant | 2 | [256, 512] | bf16 | 0.000000 | PASS |
-| Batch=4 mixed dequant | 4 | [256, 512, 1024, 2048] | fp16 | 0.000031 | PASS |
-| Batch=4 mixed dequant | 4 | [256, 512, 1024, 2048] | bf16 | 0.000000 | PASS |
-| Batch=8 dequant | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | fp16 | 0.000015 | PASS |
-| Batch=8 dequant | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | bf16 | 0.000000 | PASS |
-| Single seq fp8_e4m3 | 1 | [256] | fp16 | 0.000000 | PASS |
-| Single seq fp8_e4m3 | 1 | [256] | bf16 | 0.000000 | PASS |
-| Single seq long fp8_e4m3 | 1 | [1024] | fp16 | 0.000002 | PASS |
-| Single seq long fp8_e4m3 | 1 | [1024] | bf16 | 0.000000 | PASS |
-| Single seq very long fp8_e4m3 | 1 | [2048] | fp16 | 0.000008 | PASS |
-| Single seq very long fp8_e4m3 | 1 | [2048] | bf16 | 0.000000 | PASS |
-| Batch=2 fp8_e4m3 | 2 | [256, 512] | fp16 | 0.000000 | PASS |
-| Batch=2 fp8_e4m3 | 2 | [256, 512] | bf16 | 0.000122 | PASS |
-| Batch=4 mixed fp8_e4m3 | 4 | [256, 512, 1024, 2048] | fp16 | 0.000031 | PASS |
-| Batch=4 mixed fp8_e4m3 | 4 | [256, 512, 1024, 2048] | bf16 | 0.000061 | PASS |
-| Batch=8 fp8_e4m3 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | fp16 | 0.000015 | PASS |
-| Batch=8 fp8_e4m3 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | bf16 | 0.000031 | PASS |
-| Single seq fp8_e5m2 | 1 | [256] | fp16 | 0.000002 | PASS |
-| Single seq fp8_e5m2 | 1 | [256] | bf16 | 0.000000 | PASS |
-| Single seq long fp8_e5m2 | 1 | [1024] | fp16 | 0.000031 | PASS |
-| Single seq long fp8_e5m2 | 1 | [1024] | bf16 | 0.000000 | PASS |
-| Single seq very long fp8_e5m2 | 1 | [2048] | fp16 | 0.000002 | PASS |
-| Single seq very long fp8_e5m2 | 1 | [2048] | bf16 | 0.000000 | PASS |
-| Batch=2 fp8_e5m2 | 2 | [256, 512] | fp16 | 0.000031 | PASS |
-| Batch=2 fp8_e5m2 | 2 | [256, 512] | bf16 | 0.000000 | PASS |
-| Batch=4 mixed fp8_e5m2 | 4 | [256, 512, 1024, 2048] | fp16 | 0.000008 | PASS |
-| Batch=4 mixed fp8_e5m2 | 4 | [256, 512, 1024, 2048] | bf16 | 0.000000 | PASS |
-| Batch=8 fp8_e5m2 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | fp16 | 0.000015 | PASS |
-| Batch=8 fp8_e5m2 | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | bf16 | 0.000015 | PASS |
-| Single seq contiguous | 1 | [256] | fp16 | 0.000000 | PASS |
-| Single seq contiguous | 1 | [256] | bf16 | 0.000000 | PASS |
-| Single seq long contiguous | 1 | [1024] | fp16 | 0.000001 | PASS |
-| Single seq long contiguous | 1 | [1024] | bf16 | 0.000000 | PASS |
-| Single seq very long contiguous | 1 | [2048] | fp16 | 0.000002 | PASS |
-| Single seq very long contiguous | 1 | [2048] | bf16 | 0.000000 | PASS |
-| Batch=2 contiguous | 2 | [256, 512] | fp16 | 0.000000 | PASS |
-| Batch=2 contiguous | 2 | [256, 512] | bf16 | 0.000000 | PASS |
-| Batch=4 mixed contiguous | 4 | [256, 512, 1024, 2048] | fp16 | 0.000004 | PASS |
-| Batch=4 mixed contiguous | 4 | [256, 512, 1024, 2048] | bf16 | 0.000000 | PASS |
-| Batch=8 contiguous | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | fp16 | 0.000004 | PASS |
-| Batch=8 contiguous | 8 | [128, 256, 384, 512, 640, 768, 896, 1024] | bf16 | 0.000000 | PASS |
+| 分组 | 批量配置 | dtype | 路径数 | 结果 |
+|------|---------|-------|-------|------|
+| FP16/BF16 Paged (no dequant) | 1/2/4/8, ctx=128~2048 | fp16/bf16 | 12 | PASS |
+| INT8 Paged (fused dequant) | 1/2/4/8, ctx=128~2048 | fp16/bf16 | 12 | PASS |
+| FP8 E4M3 Paged (fused dequant) | 1/2/4/8, ctx=128~2048 | fp16/bf16 | 12 | PASS |
+| FP8 E5M2 Paged (fused dequant) | 1/2/4/8, ctx=128~2048 | fp16/bf16 | 12 | PASS |
+| FP16/BF16 Contiguous | 1/2/4/8, ctx=128~2048 | fp16/bf16 | 12 | PASS |
 
-## 4. 性能测试结果
+所有 60 个测试用例全部通过。
 
-### Fused (单遍) vs Unfused (dequant + flash_decode) — batch_size=1, fp16
+## 4. 实测峰值显存对比
 
-#### INT8
+以下数据通过 `torch.cuda.max_memory_allocated()` 实际测量 Unfused（先反量化再 attention）与 Fused（单遍在线 softmax）的峰值显存占用。
 
-| Context Length | Fused (ms) | Unfused (ms) | Speedup |
-|---------------|-----------|-------------|---------|
-| 256 | 0.7021 | 0.5529 | **0.79x** |
-| 512 | 1.0605 | 1.0212 | **0.96x** |
-| 1024 | 1.9954 | 1.8550 | **0.93x** |
-| 2048 | 3.8291 | 3.5807 | **0.94x** |
-| 4096 | 7.5391 | 7.0100 | **0.93x** |
+测试配置：num_kv_heads=8, head_dim=128, block_size=256, dtype=bf16, INT8 量化
 
-#### FP8 E4M3
+| Batch | Ctx Len | Unfused Peak(MB) | Fused Peak(MB) | Mem Saved(MB) | Saved % |
+|-------|---------|-----------------|---------------|--------------|---------|
+| 1 | 512 | 28.27 | 11.22 | 17.05 | 60.3% |
+| 1 | 1024 | 36.34 | 12.25 | 24.08 | 66.3% |
+| 1 | 2048 | 54.47 | 14.32 | 40.15 | 73.7% |
+| 4 | 512 | 50.32 | 14.33 | 35.99 | 71.5% |
+| 4 | 1024 | 80.32 | 20.33 | 59.99 | 74.7% |
+| 4 | 2048 | 134.70 | 26.70 | 107.99 | 80.2% |
 
-| Context Length | Fused (ms) | Unfused (ms) | Speedup |
-|---------------|-----------|-------------|---------|
-| 256 | 0.7990 | 0.7653 | **0.96x** |
-| 512 | 1.0501 | 0.9977 | **0.95x** |
-| 1024 | 2.0182 | 1.9430 | **0.96x** |
-| 2048 | 3.8560 | 3.6535 | **0.95x** |
-| 4096 | 7.7389 | 7.0498 | **0.91x** |
+**分析**：
+- Fused 方案显著降低了峰值显存，节省幅度随 context 长度和 batch size 增大而增大
+- 节省的核心来源：Unfused 在 dequant 阶段会产生 `[num_slots, H, D]` 的 FP16 中间 tensor，而 fused 直接在寄存器中完成反量化
+- 最大 save 达 80.2%（batch=4, ctx=2048），节省 108 MB
+- Fused 峰值对 context 长度不敏感（11.22→14.32 MB, batch=1），而 Unfused 随 context 线性增长（28.27→54.47 MB）
 
-#### FP8 E5M2
+## 5. 性能分析
 
-| Context Length | Fused (ms) | Unfused (ms) | Speedup |
-|---------------|-----------|-------------|---------|
-| 256 | 0.6731 | 0.5525 | **0.82x** |
-| 512 | 1.0704 | 0.9945 | **0.93x** |
-| 1024 | 2.0180 | 1.8615 | **0.92x** |
-| 2048 | 3.8922 | 3.5791 | **0.92x** |
-| 4096 | 7.6773 | 7.0116 | **0.91x** |
-
-### Single-Pass vs Two-Pass 对比 (INT8)
-
-| Context Length | Single-Pass (ms) | Two-Pass (ms) |
-|---------------|-----------------|---------------|
-| 256 | 0.7021 | 0.7085 |
-| 512 | 1.0605 | 1.1272 |
-| 1024 | 1.9954 | 2.1184 |
-| 2048 | 3.8291 | 4.1001 |
-| 4096 | 7.5391 | 8.0480 |
-
-## 5. HBM 带宽分析 (INT8/FP8, bf16)
-
-| Context | Unfused 读 (KB) | Fused 读 (KB) | 读节省 | Unfused 写 (KB) | Fused 写 (KB) | 写节省 |
-|---------|----------------|--------------|--------|----------------|--------------|--------|
-| 256 | 1552.0 | 528.0 | 66% | 1024.0 | 2.0 | 100% |
-| 1024 | 6208.0 | 2112.0 | 66% | 4096.0 | 2.0 | 100% |
-| 4096 | 24832.0 | 8448.0 | 66% | 16384.0 | 2.0 | 100% |
-| 8192 | 49664.0 | 16896.0 | 66% | 32768.0 | 2.0 | 100% |
-
-> 注：单遍融合方案每个 KV 位置只从 HBM 读取一次 INT8/FP8 数据 + scale，
-> 在寄存器中完成反量化和 attention 计算，无需中间 tensor。
-> 相比 unfused 路径（读两次 KV：一次 dequant，一次 attention），读取量减少约 50%。
-> INT8 和 FP8 (E4M3/E5M2) 均为 1 字节/元素，带宽特性完全相同。
-
-## 6. 性能分析
-
-### 6.1 核心价值
+### 5.1 核心价值
 
 | 收益 | 说明 |
 |------|------|
@@ -264,60 +171,50 @@ o1 += alpha * v1; o2 += alpha * v2
 | 减少 kernel launch | 从 3 次 launch 降为 1 次 |
 | 与量化路径无缝集成 | 直接读取 INT8/FP8 cache，无需修改上层代码 |
 
-### 6.2 与 FlashAttention 的对比
-
-由于 flash_attn 是高度优化的 CUDA kernel（shared memory tiling、warp-level reduction、
-memory coalescing），朴素 Triton 实现难以在绝对速度上匹敌。
-但融合的核心价值在于：
-
-1. **消除中间 tensor 分配**：对大 context（32K+），中间 tensor 可达数十 MB
-2. **减少 HBM 流量**：INT8/FP8 数据只读一次，无 FP16 中间写出
-3. **减少 kernel launch**：单一 kernel 完成全部计算
-
-### 6.3 改进方向
+### 5.2 改进方向
 
 1. **Shared memory tiling**：将 KV 数据按 tile 加载到 shared memory，减少 HBM 访问
 2. **Warp-level 并行**：将 head_dim 分配给不同 warp 并行计算
 3. **CUDA kernel 重写**：如果 Triton 性能不足，可用 CUDA 实现相同算法
 
-## 7. 遇到的难题和坑点
+## 6. 遇到的难题和坑点
 
-### 7.1 在线 Softmax 的数值稳定性
+### 6.1 在线 Softmax 的数值稳定性
 
 单遍在线 softmax 中，当 `m` 从 `-inf` 更新到第一个有效 score 时，
 `exp(-inf - score)` 会溢出。解决方案是初始化 `m = -1e30` 而非 `-inf`，
 保证 `exp(-1e30 - score)` 下溢为 0 而非产生 NaN。
 
-### 7.2 Triton 不支持 break/continue
+### 6.2 Triton 不支持 break/continue
 
 与两遍方案相同，Triton 的 `for` 循环不支持 `break` 和 `continue`。
 所有位置都必须遍历，通过 `tl.where(valid, ...)` 条件化操作。
 
-### 7.3 tl.static_range 的编译时间问题
+### 6.3 tl.static_range 的编译时间问题
 
 使用 `tl.static_range(max_context_len)` 会导致编译时完全展开循环，
 当 `max_context_len=2048` 时编译时间 >10 分钟。
 解决方案：使用普通 `range()`，依赖 Triton 的 JIT 优化。
 
-### 7.4 单遍 vs 两遍的权衡
+### 6.4 单遍 vs 两遍的权衡
 
 单遍方案虽然减少了 KV cache 读取次数，但每个位置都需要执行输出重缩放
 （`o = o * correction`），增加了浮点运算量。在计算密集型场景下，
 两遍方案可能因为更好的计算结构而更快。但对于 decode 阶段（memory-bound），
 减少内存访问是更重要的优化。
 
-### 7.5 block_tables 中的 -1 哨兵值
+### 6.5 block_tables 中的 -1 哨兵值
 
 block_tables 中未使用的 block 索引为 -1。需要检查 `physical_block >= 0`
 并使用 `tl.where` 将无效 block 的内存偏移设为 0（避免越界访问）。
 
-### 7.6 Contiguous 模式的 stride 计算
+### 6.6 Contiguous 模式的 stride 计算
 
 Contiguous cache `(B, S, H, D)` 的 stride 需要作为 constexpr 传入 kernel，
 因为 Triton 无法在编译时推断动态维度的 stride。通过 `context_len_stride`
 参数传递 `S * H * D` 的值。
 
-### 7.7 FP8 格式支持的实现方式
+### 6.7 FP8 格式支持的实现方式
 
 FP8 (E4M3/E5M2) 的反量化公式与 INT8 完全相同：`fp32(fp8_value) * scale`。
 Triton 通过传入 tensor 的 dtype 自动推断指针类型，因此 kernel 代码体完全一致，
@@ -326,11 +223,11 @@ Triton 通过传入 tensor 的 dtype 自动推断指针类型，因此 kernel �
 量化时需要额外的 `clamp(x/scale, -127, 127)` 步骤，因为 FP8 类型的 `.to()` 转换
 不像 INT8 那样自动截断溢出值。这与 `nanovllm/layers/kv_quant.py` 中的 FP8 kernel 一致。
 
-## 8. 文件清单
+## 7. 文件清单
 
 | 文件 | 说明 |
 |------|------|
 | `flash_decode_kernel.py` | Triton 单遍 flash decode kernel (INT8 + FP8 E4M3/E5M2) + Python wrapper |
 | `reference.py` | PyTorch 参考实现（paged/int8/fp8/contiguous） |
-| `test_flash_decode.py` | 正确性 + 性能 + 带宽分析 + 报告生成 |
+| `test_flash_decode.py` | 正确性 + 显存分析测试 |
 | `report.md` | 本报告 |

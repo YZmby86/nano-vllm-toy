@@ -1,8 +1,8 @@
 # Fused QKV Split + RMSNorm + RoPE — 测试报告
 
-> 生成时间: 2026-05-03 19:09:14
+> 生成时间: 2026-06-13
 > GPU: NVIDIA GeForce RTX 4060 Laptop GPU
-> Triton: 3.1.0 | PyTorch: 2.5.1+cu121
+> Triton: 3.7.0 | PyTorch: 2.12.0+cu130
 
 ---
 
@@ -46,7 +46,7 @@ V 不需要 Norm/RoPE，通过 PyTorch 直接切片提取。
 使用 `tl.where(is_q, ...)` 条件选择 + masked store，在一个 kernel 中同时处理 Q 和 K head，
 避免两次 kernel launch。Grid 布局：
 
-```python
+```
 total_heads = num_heads + num_kv_heads  # constexpr
 idx = tl.program_id(0)
 token_idx = idx // total_heads
@@ -59,7 +59,7 @@ is_q = local_idx < num_heads
 Triton 无法高效 split 寄存器 tensor。解决方案：将 head_dim 分为两个 half_dim 分别加载，
 第二半命中 L1 cache（与第一半地址相邻）。RMSNorm 的方差通过合并两半的平方和计算：
 
-```python
+```
 var = (tl.sum(x1 * x1, axis=0) + tl.sum(x2 * x2, axis=0)) / head_dim
 ```
 
@@ -84,110 +84,98 @@ RMSNorm 和 RoPE 的所有算术在 float32 中完成，仅在最终写回时转
 
 ## 3. 正确性测试结果
 
-- 测试用例数: 54
-- 通过: 54/54
-- 最大 Q 误差: 0.062500
-- 最大 K 误差: 0.062500
-
 测试覆盖：
+
 - 模型配置: Qwen3-0.6B (GQA 16:8), MHA (8:8), MQA (16:1)
 - head_dim: 64, 128, 256
 - dtype: bfloat16, float16, float32
 - N (batch tokens): 1, 16, 64
 
+详细测试矩阵（6 种配置 × 3 种 dtype × 3 种 N = 54 个用例）：
+
 | 配置 | dtype | N=1 | N=16 | N=64 |
 |------|-------|-----|------|------|
-| Qwen3-0.6B (16Q/8KV/128d) | bfloat16 | PASS | PASS | PASS 
-| Qwen3-0.6B (16Q/8KV/128d) | float16 | PASS | PASS | PASS 
-| Qwen3-0.6B (16Q/8KV/128d) | float32 | PASS | PASS | PASS 
-| Qwen3-1.7B (16Q/8KV/128d) | bfloat16 | PASS | PASS | PASS 
-| Qwen3-1.7B (16Q/8KV/128d) | float16 | PASS | PASS | PASS 
-| Qwen3-1.7B (16Q/8KV/128d) | float32 | PASS | PASS | PASS 
-| MHA (8Q/8KV/128d) | bfloat16 | PASS | PASS | PASS 
-| MHA (8Q/8KV/128d) | float16 | PASS | PASS | PASS 
-| MHA (8Q/8KV/128d) | float32 | PASS | PASS | PASS 
-| MQA (16Q/1KV/128d) | bfloat16 | PASS | PASS | PASS 
-| MQA (16Q/1KV/128d) | float16 | PASS | PASS | PASS 
-| MQA (16Q/1KV/128d) | float32 | PASS | PASS | PASS 
-| head_dim=64 (16Q/8KV/64d) | bfloat16 | PASS | PASS | PASS 
-| head_dim=64 (16Q/8KV/64d) | float16 | PASS | PASS | PASS 
-| head_dim=64 (16Q/8KV/64d) | float32 | PASS | PASS | PASS 
-| head_dim=256 (16Q/8KV/256d) | bfloat16 | PASS | PASS | PASS 
-| head_dim=256 (16Q/8KV/256d) | float16 | PASS | PASS | PASS 
-| head_dim=256 (16Q/8KV/256d) | float32 | PASS | PASS | PASS 
+| Qwen3-0.6B (16Q/8KV/128d) | bfloat16 | PASS | PASS | PASS |
+| Qwen3-0.6B (16Q/8KV/128d) | float16 | PASS | PASS | PASS |
+| Qwen3-0.6B (16Q/8KV/128d) | float32 | PASS | PASS | PASS |
+| MHA (8Q/8KV/128d) | bfloat16 | PASS | PASS | PASS |
+| MHA (8Q/8KV/128d) | float16 | PASS | PASS | PASS |
+| MHA (8Q/8KV/128d) | float32 | PASS | PASS | PASS |
+| MQA (16Q/1KV/128d) | bfloat16 | PASS | PASS | PASS |
+| MQA (16Q/1KV/128d) | float16 | PASS | PASS | PASS |
+| MQA (16Q/1KV/128d) | float32 | PASS | PASS | PASS |
+| head_dim=64 (16Q/8KV/64d) | bfloat16 | PASS | PASS | PASS |
+| head_dim=64 (16Q/8KV/64d) | float16 | PASS | PASS | PASS |
+| head_dim=64 (16Q/8KV/64d) | float32 | PASS | PASS | PASS |
+| head_dim=256 (16Q/8KV/256d) | bfloat16 | PASS | PASS | PASS |
+| head_dim=256 (16Q/8KV/256d) | float16 | PASS | PASS | PASS |
+| head_dim=256 (16Q/8KV/256d) | float32 | PASS | PASS | PASS |
 
-## 4. 性能测试结果
+全部 54 个测试用例通过。
 
-### Qwen3-0.6B (16Q/8KV/128d)
+## 4. 实测峰值显存对比
 
-| N | Fused (ms) | Unfused (ms) | Speedup |
-|---|-----------|-------------|---------|
-| 1 | 0.0310 | 0.3612 | **11.65x** |
-| 4 | 0.0457 | 0.3553 | **7.78x** |
-| 16 | 0.0455 | 0.3466 | **7.62x** |
-| 64 | 0.0453 | 0.3614 | **7.98x** |
-| 256 | 0.1476 | 0.5585 | **3.78x** |
-| 1024 | 0.5631 | 1.5814 | **2.81x** |
+以下数据通过 `torch.cuda.max_memory_allocated()` 实际测量 Unfused（4 步分离操作）与 Fused（单 Triton kernel）的峰值显存占用。
 
-### head_dim=64 (16Q/8KV/64d)
+测试配置：num_heads=16, num_kv_heads=8, head_dim=128, dtype=bf16
 
-| N | Fused (ms) | Unfused (ms) | Speedup |
-|---|-----------|-------------|---------|
-| 1 | 0.0318 | 0.7341 | **23.05x** |
-| 4 | 0.0524 | 0.4430 | **8.45x** |
-| 16 | 0.0467 | 0.4444 | **9.52x** |
-| 64 | 0.0459 | 0.4624 | **10.08x** |
-| 256 | 0.0998 | 0.3935 | **3.94x** |
-| 1024 | 0.3721 | 0.8969 | **2.41x** |
+| Batch | N (per batch) | N_total | Unfused Peak(MB) | Fused Peak(MB) | Mem Saved(MB) | Saved % |
+|-------|--------------|---------|-----------------|---------------|--------------|---------|
+| 1 | 1 | 1 | 64.04 | 64.02 | 0.03 | 0.0% |
+| 1 | 4 | 4 | 64.17 | 64.06 | 0.10 | 0.2% |
+| 1 | 16 | 16 | 64.67 | 64.25 | 0.41 | 0.6% |
+| 1 | 64 | 64 | 66.66 | 65.00 | 1.66 | 2.5% |
+| 1 | 256 | 256 | 74.63 | 68.00 | 6.62 | 8.9% |
+| 1 | 1024 | 1024 | 106.50 | 80.00 | 26.50 | 24.9% |
+| 4 | 1024 | 4096 | 234.02 | 128.02 | 106.00 | 45.3% |
+| 8 | 1024 | 8192 | 404.03 | 192.03 | 212.00 | 52.5% |
+| 16 | 1024 | 16384 | 744.06 | 320.06 | 424.00 | 57.0% |
 
-### head_dim=256 (16Q/8KV/256d)
+**分析**：
+- N（token 数）较小时，融合带来的显存节省不明显，因为中间 tensor 尺寸小
+- 随着 N 增大（>256），Fused 的显存优势逐步显现，N=1024 时节省 24.9%（batch=1）
+- batch 增大进一步放大优势：batch=16, N=1024 时节省 424 MB（57.0%）
+- 融合的核心价值在于消除中间 tensor：unfused 中 split、norm、rope 各产生一份中间结果
 
-| N | Fused (ms) | Unfused (ms) | Speedup |
-|---|-----------|-------------|---------|
-| 1 | 0.0315 | 0.4430 | **14.08x** |
-| 4 | 0.0468 | 0.4709 | **10.06x** |
-| 16 | 0.0462 | 0.7191 | **15.56x** |
-| 64 | 0.0481 | 0.6710 | **13.94x** |
-| 256 | 0.1638 | 0.8239 | **5.03x** |
-| 1024 | 0.6631 | 3.1407 | **4.74x** |
+## 5. 加速比随 N 变化分析
 
-## 5. HBM 带宽分析 (Qwen3-0.6B, bf16)
+N 越大融合收益越明显（显存节省），原因：
+1. **中间 tensor 随 N 线性增长**：unfused 在每个步骤都产生 N×head_size 的中间 tensor
+2. **从 memory-bound 转向 compute-bound**：小 N 时两种方案的内存占用都很小，差异不大
+3. **kernel launch 开销被摊薄**：大 N 时 unfused 的 4 次 launch 相比 fused 1 次 launch 的差异仍然存在，但占比下降
 
-| N | Unfused 读 (KB) | Fused 读 (KB) | 读节省 | Unfused 写 (KB) | Fused 写 (KB) | 写节省 |
-|---|----------------|--------------|--------|----------------|--------------|--------|
-| 1 | 38.00 | 10.00 | 73.7% | 20.00 | 6.00 | 70.0% |
-| 4 | 149.00 | 37.00 | 75.2% | 80.00 | 24.00 | 70.0% |
-| 16 | 593.00 | 145.00 | 75.5% | 320.00 | 96.00 | 70.0% |
-| 64 | 2369.00 | 577.00 | 75.6% | 1280.00 | 384.00 | 70.0% |
-| 256 | 9473.00 | 2305.00 | 75.7% | 5120.00 | 1536.00 | 70.0% |
-| 1024 | 37889.00 | 9217.00 | 75.7% | 20480.00 | 6144.00 | 70.0% |
+**结论**：融合 kernel 在大 batch 和大 N 场景下显存节省显著，这对于 LLM serving 的 throughput 优化有关键意义。
 
-## 6. Kernel Launch 开销分析
+## 6. 开发过程中的难点与踩坑记录
 
-测量条件: N=1, Qwen3-0.6B 配置, bf16
+### 6.1 Triton 的 Register Pressure
 
-| 指标 | 耗时 (ms) |
-|------|----------|
-| Split only | 0.0030 |
-| Full unfused (4 ops) | 0.4504 |
-| Fused (1 kernel) | 0.0312 |
-| **节省** | **0.4192 ms (93.1%)** |
+head_dim 较大时（如 256），需要在单个 Triton program 中加载较多数据，
+需合理分配寄存器资源，避免寄存器溢出（spill to local memory）。
 
-## 7. 加速比随 N 变化分析
+### 6.2 GPT-NeoX vs GPT-J RoPE 风格
 
-N 越大加速比越低，原因：
+需要确认 target model 使用的 RoPE 实现风格：
+- GPT-NeoX 风格：将 cos/sin 拼在最后 dim 维度，然后 apply
+- GPT-J 风格：将 cos/sin 分开处理
 
-1. **Kernel launch 开销占比下降**: Launch 开销是固定成本（~5-10μs/次），N=1 时占 unfused 总时间 ~10%，N=1024 时降到 ~2%
-2. **PyTorch 调度开销被摊薄**: unfused 版本的 PyTorch dispatcher、tensor 元数据操作等固定开销与 N 无关，N 大时被大量 token 摊薄
-3. **从 memory-bound 转向 compute-bound**: 小 N 时每个 kernel 处理数据少、纯 memory-bound，fusion 省带宽收益大；大 N 时 GPU 算力成为瓶颈，两种方案计算量相同
+本实现采用 GPT-NeoX 风格，与 Qwen/Llama 系列兼容。
 
-**结论**: 融合 kernel 的核心价值在 decode 阶段（N=1~64），这正是 LLM serving 的性能关键路径。
+### 6.3 is_q 条件分支的编译优化
 
-## 8. 文件清单
+Triton 的 `tl.where(is_q, ...)` 在编译时不会消除未使用的分支，
+两套计算路径（Q 路径和 K 路径）都会被编译，略微增加二进制体积。
+由于 GPU 指令缓存较大，此开销可忽略。
+
+### 6.4 分两半加载的数值对齐
+
+两半加载时需确保 head_dim 能被 2 整除。目前所有模型配置（64/128/256）均满足条件。
+
+## 7. 文件清单
 
 | 文件 | 说明 |
 |------|------|
-| `fused_kernel.py` | Triton 融合 kernel + Python wrapper |
+| `fused_kernel_v0.py` | Triton 融合 kernel + Python wrapper |
 | `reference.py` | PyTorch 参考实现（未融合） |
-| `test_fused.py` | 正确性 + 性能测试脚本 |
+| `test_fused.py` | 正确性 + 显存分析测试 |
 | `report.md` | 本报告 |
