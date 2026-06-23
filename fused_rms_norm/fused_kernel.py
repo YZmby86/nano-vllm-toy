@@ -109,8 +109,9 @@ def rms_norm(
     eps: float = 1e-6,
 ) -> torch.Tensor:
     N, hidden_size = x.shape
-    assert hidden_size == triton.next_power_of_2(hidden_size), \
+    assert hidden_size == triton.next_power_of_2(hidden_size), (
         f"hidden_size must be power of 2, got {hidden_size}"
+    )
 
     out = torch.empty_like(x)
 
@@ -130,10 +131,10 @@ def rms_norm(
         out,
         x.stride(0),
         out.stride(0),
-        hidden_size=hidden_size,
-        BLOCK_SIZE=BLOCK_SIZE,
-        eps=eps,
-        OUTPUT_DTYPE=output_dtype,
+        hidden_size=hidden_size,  # type: ignore
+        BLOCK_SIZE=BLOCK_SIZE,  # type: ignore
+        eps=eps,  # type: ignore
+        OUTPUT_DTYPE=output_dtype,  # type: ignore
     )
     return out
 
@@ -145,8 +146,9 @@ def add_rms_norm(
     eps: float = 1e-6,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     N, hidden_size = x.shape
-    assert hidden_size == triton.next_power_of_2(hidden_size), \
+    assert hidden_size == triton.next_power_of_2(hidden_size), (
         f"hidden_size must be power of 2, got {hidden_size}"
+    )
 
     out = torch.empty_like(x)
     residual_out = torch.empty_like(x)
@@ -171,9 +173,9 @@ def add_rms_norm(
         residual.stride(0),
         out.stride(0),
         residual_out.stride(0),
-        hidden_size=hidden_size,
-        BLOCK_SIZE=BLOCK_SIZE,
-        eps=eps,
-        OUTPUT_DTYPE=output_dtype,
+        hidden_size=hidden_size,  # type: ignore
+        BLOCK_SIZE=BLOCK_SIZE,  # type: ignore
+        eps=eps,  # type: ignore
+        OUTPUT_DTYPE=output_dtype,  # type: ignore
     )
     return out, residual_out

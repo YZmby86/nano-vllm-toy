@@ -27,24 +27,7 @@ class Scheduler:
         scheduled_seqs = []
         num_batched_tokens = 0
 
-        # prefill phase — priority 1: resume partially prefilled sequences
-        while self.prefilling and len(scheduled_seqs) < self.max_num_seqs:
-            seq = self.prefilling[0]
-            remaining = self.max_num_batched_tokens - num_batched_tokens
-            if remaining == 0:
-                break
-            num_tokens = seq.num_tokens - seq.num_cached_tokens
-            seq.num_scheduled_tokens = min(num_tokens, remaining)
-            num_batched_tokens += seq.num_scheduled_tokens
-            if seq.num_cached_tokens + seq.num_scheduled_tokens == seq.num_tokens:
-                seq.status = SequenceStatus.RUNNING
-                self.prefilling.popleft()
-                self.running.append(seq)
-            else:
-                self.prefilling.rotate(-1)
-            scheduled_seqs.append(seq)
-
-        # prefill phase — priority 2: new sequences from waiting
+        # prefill phase — priority 1: new sequences from waiting
         while self.waiting and len(scheduled_seqs) < self.max_num_seqs:
             seq = self.waiting[0]
             remaining = self.max_num_batched_tokens - num_batched_tokens
@@ -69,6 +52,23 @@ class Scheduler:
                 self.waiting.popleft()
                 seq.status = SequenceStatus.PREFILLING
                 self.prefilling.append(seq)
+            scheduled_seqs.append(seq)
+
+        # prefill phase — priority 2: resume partially prefilled sequences
+        while self.prefilling and len(scheduled_seqs) < self.max_num_seqs:
+            seq = self.prefilling[0]
+            remaining = self.max_num_batched_tokens - num_batched_tokens
+            if remaining == 0:
+                break
+            num_tokens = seq.num_tokens - seq.num_cached_tokens
+            seq.num_scheduled_tokens = min(num_tokens, remaining)
+            num_batched_tokens += seq.num_scheduled_tokens
+            if seq.num_cached_tokens + seq.num_scheduled_tokens == seq.num_tokens:
+                seq.status = SequenceStatus.RUNNING
+                self.prefilling.popleft()
+                self.running.append(seq)
+            else:
+                self.prefilling.rotate(-1)
             scheduled_seqs.append(seq)
 
         if scheduled_seqs:

@@ -10,8 +10,19 @@ import sys
 import time
 import argparse
 import multiprocessing
-from random import randint, seed
+from random import randint, seed, Random
 from nanovllm import LLM, SamplingParams
+
+
+def make_prompts(num_seqs, min_input_len, max_input_len, shared_prefix_len, vocab_size=32000):
+    rng = Random(42)
+    shared_prefix = [rng.randint(0, vocab_size) for _ in range(shared_prefix_len)]
+    prompts = []
+    for _ in range(num_seqs):
+        prompt_len = rng.randint(min_input_len, max_input_len)
+        suffix = [rng.randint(0, vocab_size) for _ in range(prompt_len - shared_prefix_len)]
+        prompts.append(shared_prefix + suffix)
+    return prompts
 
 
 def test_single_batch():
@@ -22,11 +33,12 @@ def test_single_batch():
     num_seqs = 32
     max_input_len = 256
     max_output_len = 256
+    shared_prefix_len = 100
 
     path = os.path.expanduser("/home/u22/ai_projects/Qwen3-0.6B/")
     llm = LLM(path, enforce_eager=False, max_model_len=1024)
 
-    prompt_token_ids = [[randint(0, 10000) for _ in range(randint(100, max_input_len))] for _ in range(num_seqs)]
+    prompt_token_ids = make_prompts(num_seqs, shared_prefix_len, max_input_len, shared_prefix_len)
     sampling_params = [SamplingParams(temperature=0.6, ignore_eos=True, max_tokens=randint(100, max_output_len)) for _ in range(num_seqs)]
 
     print(f"=== 单批次测试 ({num_seqs} 个请求) ===")
@@ -51,28 +63,22 @@ def test_multi_batch():
     batch_size = 32
     max_input_len = 256
     max_output_len = 256
+    shared_prefix_len = 100
 
     path = os.path.expanduser("/home/u22/ai_projects/Qwen3-0.6B/")
     llm = LLM(path, enforce_eager=False, max_model_len=1024)
 
-    prompt_token_ids = [[randint(0, 10000) for _ in range(randint(100, max_input_len))] for _ in range(num_seqs)]
+    prompt_token_ids = make_prompts(num_seqs, shared_prefix_len, max_input_len, shared_prefix_len)
     sampling_params = [SamplingParams(temperature=0.6, ignore_eos=True, max_tokens=randint(100, max_output_len)) for _ in range(num_seqs)]
 
-    print(f"=== 多批次测试 ({num_seqs} 个请求，每批 {batch_size} 个) ===")
+    print(f"=== 多批次测试 ({num_seqs} 个请求，batch_size={batch_size}) ===")
     llm.generate(["Warming up: "], SamplingParams())
 
     t = time.time()
-    # 分批次处理
-    all_outputs = []
-    for i in range(0, num_seqs, batch_size):
-        end = min(i + batch_size, num_seqs)
-        batch_prompts = prompt_token_ids[i:end]
-        batch_params = sampling_params[i:end]
-        outputs = llm.generate(batch_prompts, batch_params, use_tqdm=(i == 0))
-        all_outputs.extend(outputs)
+    outputs = llm.generate(prompt_token_ids, sampling_params, batch_size=batch_size, use_tqdm=True)
     t = (time.time() - t)
 
-    total_tokens = sum(len(output["token_ids"]) for output in all_outputs)
+    total_tokens = sum(len(output["token_ids"]) for output in outputs)
     throughput = total_tokens / t
     print(f"总 tokens: {total_tokens}tok, 时间: {t:.2f}s, 吞吐量: {throughput:.2f}tok/s")
     print()
@@ -87,10 +93,13 @@ def test_mixed_length():
     num_seqs = 64
     max_input_len = 1024
     max_output_len = 1024
+    shared_prefix_len = 50
 
     path = os.path.expanduser("/home/u22/ai_projects/Qwen3-0.6B/")
     llm = LLM(path, enforce_eager=False, max_model_len=2048)
 
+    rng = Random(42)
+    shared_prefix = [rng.randint(0, 32000) for _ in range(shared_prefix_len)]
     prompt_token_ids = []
     sampling_params = []
 
@@ -98,18 +107,19 @@ def test_mixed_length():
     for i in range(num_seqs):
         if i % 3 == 0:
             # 短请求
-            input_len = randint(50, 150)
-            output_len = randint(50, 150)
+            input_len = rng.randint(shared_prefix_len, 150)
+            output_len = rng.randint(50, 150)
         elif i % 3 == 1:
             # 中等请求
-            input_len = randint(200, 400)
-            output_len = randint(200, 400)
+            input_len = rng.randint(shared_prefix_len, 400)
+            output_len = rng.randint(200, 400)
         else:
             # 长请求
-            input_len = randint(600, max_input_len)
-            output_len = randint(600, max_output_len)
+            input_len = rng.randint(600, max_input_len)
+            output_len = rng.randint(600, max_output_len)
 
-        prompt_token_ids.append([randint(0, 10000) for _ in range(input_len)])
+        suffix = [rng.randint(0, 32000) for _ in range(input_len - shared_prefix_len)]
+        prompt_token_ids.append(shared_prefix + suffix)
         sampling_params.append(SamplingParams(temperature=0.6, ignore_eos=True, max_tokens=output_len))
 
     print(f"=== 混合长度测试 ({num_seqs} 个请求) ===")
@@ -134,27 +144,22 @@ def test_stress():
     batch_size = 64
     max_input_len = 512
     max_output_len = 512
+    shared_prefix_len = 50
 
     path = os.path.expanduser("/home/u22/ai_projects/Qwen3-0.6B/")
     llm = LLM(path, enforce_eager=False, max_model_len=1024)
 
-    prompt_token_ids = [[randint(0, 10000) for _ in range(randint(50, max_input_len))] for _ in range(num_seqs)]
+    prompt_token_ids = make_prompts(num_seqs, shared_prefix_len, max_input_len, shared_prefix_len)
     sampling_params = [SamplingParams(temperature=0.6, ignore_eos=True, max_tokens=randint(50, max_output_len)) for _ in range(num_seqs)]
 
-    print(f"=== 压力测试 ({num_seqs} 个请求，每批 {batch_size} 个) ===")
+    print(f"=== 压力测试 ({num_seqs} 个请求，batch_size={batch_size}) ===")
     llm.generate(["Warming up: "], SamplingParams())
 
     t = time.time()
-    all_outputs = []
-    for i in range(0, num_seqs, batch_size):
-        end = min(i + batch_size, num_seqs)
-        batch_prompts = prompt_token_ids[i:end]
-        batch_params = sampling_params[i:end]
-        outputs = llm.generate(batch_prompts, batch_params, use_tqdm=(i == 0))
-        all_outputs.extend(outputs)
+    outputs = llm.generate(prompt_token_ids, sampling_params, batch_size=batch_size, use_tqdm=True)
     t = (time.time() - t)
 
-    total_tokens = sum(len(output["token_ids"]) for output in all_outputs)
+    total_tokens = sum(len(output["token_ids"]) for output in outputs)
     throughput = total_tokens / t
     print(f"总 tokens: {total_tokens}tok, 时间: {t:.2f}s, 吞吐量: {throughput:.2f}tok/s")
     print()

@@ -64,16 +64,34 @@ class LLMEngine:
         self,
         prompts: list[str] | list[list[int]],
         sampling_params: SamplingParams | list[SamplingParams],
+        batch_size: int | None = None,
         use_tqdm: bool = True,
-    ) -> list[str]:
+    ) -> list[dict]:
         pbar = tqdm(total=len(prompts), desc="Generating", dynamic_ncols=True, disable=not use_tqdm)
         if not isinstance(sampling_params, list):
             sampling_params = [sampling_params] * len(prompts)
-        for prompt, sp in zip(prompts, sampling_params):
-            self.add_request(prompt, sp)
         outputs = {}
+        prompt_idx = 0
+        finished_count = 0
         prefill_throughput = decode_throughput = 0.
-        while not self.is_finished():
+
+        def add_next_batch():
+            nonlocal prompt_idx
+            if batch_size is None:
+                return
+            active = prompt_idx - finished_count
+            while prompt_idx < len(prompts) and active < batch_size:
+                self.add_request(prompts[prompt_idx], sampling_params[prompt_idx])
+                prompt_idx += 1
+                active += 1
+
+        if batch_size is not None:
+            add_next_batch()
+        else:
+            for prompt, sp in zip(prompts, sampling_params):
+                self.add_request(prompt, sp)
+
+        while not self.is_finished() or prompt_idx < len(prompts):
             t = perf_counter()
             output, num_tokens = self.step()
             if num_tokens > 0:
@@ -84,10 +102,54 @@ class LLMEngine:
                 "Prefill": f"{int(prefill_throughput)}tok/s",
                 "Decode": f"{int(decode_throughput)}tok/s",
             })
+            finished_count += len(output)
             for seq_id, token_ids in output:
                 outputs[seq_id] = token_ids
                 pbar.update(1)
+            add_next_batch()
         pbar.close()
         outputs = [outputs[seq_id] for seq_id in sorted(outputs.keys())]
         outputs = [{"text": self.tokenizer.decode(token_ids), "token_ids": token_ids} for token_ids in outputs]
         return outputs
+
+    def generate_stream(
+        self,
+        prompts: list[str] | list[list[int]],
+        sampling_params: SamplingParams | list[SamplingParams],
+        batch_size: int | None = None,
+    ):
+        if not isinstance(sampling_params, list):
+            sampling_params = [sampling_params] * len(prompts)
+        outputs = {}
+        prompt_idx = 0
+        finished_count = 0
+
+        def add_next_batch():
+            nonlocal prompt_idx
+            if batch_size is None:
+                return
+            active = prompt_idx - finished_count
+            while prompt_idx < len(prompts) and active < batch_size:
+                self.add_request(prompts[prompt_idx], sampling_params[prompt_idx])
+                prompt_idx += 1
+                active += 1
+
+        if batch_size is not None:
+            add_next_batch()
+        else:
+            for prompt, sp in zip(prompts, sampling_params):
+                self.add_request(prompt, sp)
+
+        while not self.is_finished() or prompt_idx < len(prompts):
+            step_output, num_tokens = self.step()
+            finished_count += len(step_output)
+            for seq_id, token_ids in step_output:
+                outputs[seq_id] = token_ids
+            add_next_batch()
+            finished = {seq_id: outputs[seq_id] for seq_id, _ in step_output}
+            yield finished, num_tokens
+
+        for seq_id in sorted(outputs.keys()):
+            text = self.tokenizer.decode(outputs[seq_id])
+            outputs[seq_id] = {"text": text, "token_ids": outputs[seq_id]}
+        yield outputs, 0
